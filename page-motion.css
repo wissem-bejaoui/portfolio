@@ -48,7 +48,6 @@ main .timeline-jobs{padding-block:clamp(44px,8vh,86px)}
 .automation-work{grid-column:span 2}.automation-work h4{margin:.6em 0 .25em}.automation-work p+p{margin-top:.65em}.automation-work details{margin-top:1em}.automation-work summary{cursor:pointer;color:#bbf383}.automation-work ul{padding-inline-start:1.3em}.automation-work li+li{margin-top:.5em}
 @media(max-width:760px){.automation-work{grid-column:auto}}
 .flow-demo{margin-block:1rem;padding-block:1rem;border-block:1px solid #4c6353}.flow-controls{display:none}.flow-live .flow-controls{display:flex;gap:6px;flex-wrap:wrap;margin-block:.65rem 1rem}.flow-controls button{font:inherit;font-weight:650;color:#dcebdd;background:#172b20;border:1px solid #6b856e;border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer}.flow-controls button[aria-pressed=true]{background:#bbf383;color:#17261a;border-color:#bbf383}.flow-live h5{display:none}.flow-panel ol{list-style:none;margin:0;padding:0}.flow-panel li{position:relative;margin-inline-start:6px;padding:6px 0 18px 0;padding-inline-start:21px;border-inline-start:2px solid #586e5c}.flow-panel li::before{content:'';position:absolute;inset-inline-start:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:#849a85}.flow-panel li.is-current::before{background:#bbf383;box-shadow:0 0 0 4px #93bb6a30}.flow-panel li.is-current{border-color:#bbf383}.flow-panel small,.flow-panel strong{display:block}.flow-panel strong{font-size:1.04rem;margin-block:4px}.flow-panel li p{margin:0}.flow-panel li+li{margin-top:0}.flow-panel li:last-child{padding-bottom:4px}
-@media(prefers-reduced-motion:no-preference){.flow-panel li{transition:border-color .2s}.flow-panel:not([hidden]){animation:bench-arrive .25s ease-out}}
 .chat-window{overflow:hidden;background:#11251c;border:1px solid #486250;border-radius:14px}
 .chat-channel{font-size:.94rem;font-weight:700;letter-spacing:.02em;padding:11px 16px;background:#20392b;border-bottom:1px solid #425b48}
 .flow-panel .chat-log{display:grid;gap:9px;margin:0;padding:16px 12px}
@@ -62,7 +61,6 @@ main .timeline-jobs{padding-block:clamp(44px,8vh,86px)}
 .flow-panel .bubble p{margin:2px 0 0;color:inherit}
 .flow-panel .chat-outcomes{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:7px}
 .flow-panel .chat-outcomes li{margin:0;padding:8px 12px;border-inline-start:2px solid #8cb76f;background:#1e3025}
-@media(prefers-reduced-motion:no-preference){.flow-panel:not([hidden]) .bubble{animation:chat-enter .23s ease-out backwards;animation-delay:calc(var(--seq)*95ms)}@keyframes chat-enter{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}}
 
 #projects>.automation-work{margin-block-start:20px}
 
@@ -82,7 +80,3 @@ main .timeline-jobs{padding-block:clamp(44px,8vh,86px)}
 }
 .booking-action[data-stage="done"] { background: transparent; color: #bbf383; }
 .booking-action:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  #flow-booking .chat-outcomes:not([hidden]) li { animation: chat-enter .25s ease-out backwards; }
-  #flow-booking .chat-outcomes:not([hidden]) li:nth-child(2) { animation-delay: .3s; }
-}
