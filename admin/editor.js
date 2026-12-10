@@ -62,5 +62,5 @@
   for(const k of groups)for(const r of out[k])for(const f of ['cvDescription','cvTitle','title'])if(r[f]&&typeof r[f]==='object'&&langs.every(l=>!r[f][l]?.trim())&&(f!=='title'||k==='additional'))r[f]=null;
   return out;
  }
- window.PortfolioEditor={langs,groups,clone,text,validate,newRecord,add,remove,move,normalize};
+ globalThis.PortfolioEditor={langs,groups,clone,text,validate,newRecord,add,remove,move,normalize};
 })();

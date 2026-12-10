@@ -40,3 +40,7 @@ Edit fields in FR, EN and AR; add, delete, reorder records; change visibility an
 ## Translation Manager (phase 4)
 
 The Translations section edits the three languages side by side, including canonical professional content and existing public interface keys. Search by text or field, filter by content/interface, section, missing/complete/optional status, and view per-language coverage. Empty optional CV overrides do not count as missing. The editor checks catalog keys and nonempty values before exporting. Export changes downloads `portfolio-changes.json`, a local bundle containing the canonical data and the three locale files; discard restores both. No automatic translation or GitHub write is performed. The Admin interface itself remains English. The public website/CV links still show published data until the preview/publish phase.
+
+## Secure Admin API (phase 5)
+
+Worker code and deployment instructions: [server/README.md](server/README.md). Authentication is mandatory on all Worker routes. The Worker is not deployed and the editor UI has no write integration yet. The only supported publication target is v2.

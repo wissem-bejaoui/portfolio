@@ -47,5 +47,5 @@
    (status==='all'||status==='missing'&&missing(r).length>0||status==='complete'&&active(r)&&!missing(r).length||status==='optional'&&!active(r))&&
    (!q||[r.id,r.label,...langs.map(l=>r.get(l))].some(s=>String(s).toLocaleLowerCase().includes(q))));
  }
- window.PortfolioTranslations={langs,entries,active,missing,coverage,validateCatalogs,filter};
+ globalThis.PortfolioTranslations={langs,entries,active,missing,coverage,validateCatalogs,filter};
 })();
