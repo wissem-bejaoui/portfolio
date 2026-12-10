@@ -6,7 +6,7 @@ const MAX=512000;
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
 const redirect=(location,cookies=[])=>{const headers=new Headers({...security,Location:location});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});};
-const login=(error=false)=>new Response(loginPage(error),{headers:{...security,'Content-Security-Policy':security['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://accounts.google.com"),'Content-Type':'text/html; charset=utf-8'}});
+const login=(error=false)=>new Response(loginPage(error),{headers:{...security,'Referrer-Policy':'same-origin','Content-Security-Policy':security['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://accounts.google.com"),'Content-Type':'text/html; charset=utf-8'}});
 const publicStyles=new Set(['/core/theme.js','/styles/theme.css','/styles/base.css','/styles/admin.css']);
 async function readBody(request){
  if(!request.body)throw new ApiError(400,'Body required');
@@ -57,6 +57,8 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
    if(!env.ASSETS)return json({error:'Admin assets unavailable'},503);
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
    for(const [k,v] of Object.entries(security))headers.set(k,v);
+   // Native form POSTs need their same-origin Origin header (no-referrer would make it null).
+   if(path==='/admin/index.html')headers.set('Referrer-Policy','same-origin');
    if(/^\/(?:index|experience|projects|skills|education|contact|cnc|n8n|cv)\.html$/.test(path)&&url.searchParams.get('preview')==='1'){
     headers.set('X-Frame-Options','SAMEORIGIN');headers.set('Content-Security-Policy',security['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'"));
    }

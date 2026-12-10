@@ -66,10 +66,10 @@ test('anonymous login shell, protected API/assets, same-origin sign-in and logou
  const req=(path,options)=>new Request(cfg.origin+path,options);
  for(const p of ['/api/session','/api/snapshot','/api/publish','/data/portfolio.json','/admin/app.js'])assert.equal((await h(req(p),env)).status,401);
  for(const p of ['/','/admin/index.html']){const r=await h(req(p),env);assert.equal(r.status,303);assert.equal(r.headers.get('Location'),'/auth/login');}
- const login=await h(req('/auth/login'),env);assert.equal(login.status,200);assert.match(await login.text(),/Continue with Google/);
+ const login=await h(req('/auth/login'),env);assert.equal(login.status,200);assert.equal(login.headers.get('Referrer-Policy'),'same-origin');assert.match(await login.text(),/Continue with Google/);
  assert.equal((await h(req('/'),{})).status,503);
  assert.equal((await h(new Request('https://wrong.test/api/session'),env)).status,403);
- for(const path of ['/auth/start','/auth/logout'])assert.equal((await h(req(path,{method:'POST',headers:{Origin:'https://other.test'}}),env)).status,403);
+ for(const path of ['/auth/start','/auth/logout'])for(const origin of ['https://other.test','null',undefined])assert.equal((await h(req(path,{method:'POST',headers:origin===undefined?{}:{Origin:origin}}),env)).status,403);
  const start=await h(req('/auth/start',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(start.status,303);assert.match(start.headers.get('Location'),/^https:\/\/accounts\.google\.com\//);
  assert.equal((await h(req('/auth/callback?code=x&state=x'),env)).headers.get('Location'),'/auth/login?error=1');
  const logout=await h(req('/auth/logout',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(logout.status,303);assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
@@ -115,4 +115,11 @@ test('stale and concurrent revision cannot update branch',async()=>{
  const b=mockGitHub({changedHead:true});const edited=copy(files);edited['locales/fr.json']['nav.index']='Accueil test';
  await assert.rejects(b.client.publish({baseRevision:b.parent,files:edited}),e=>e.status===409);
  assert.equal(b.calls.some(c=>c.method==='PATCH'),false);
+});
+
+test('admin native logout form preserves same-origin header policy',async()=>{
+ const h=createHandler({verify:async()=>true});
+ const r=await h(new Request(cfg.origin+'/admin/index.html'),{...env,ASSETS:{fetch:async()=>new Response('<form method="post" action="/auth/logout"></form>')}});
+ assert.equal(r.status,200);assert.equal(r.headers.get('Referrer-Policy'),'same-origin');
+ const api=await h(new Request(cfg.origin+'/api/session'),env);assert.equal(api.headers.get('Referrer-Policy'),'no-referrer');
 });
