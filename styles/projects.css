@@ -71,3 +71,6 @@
 }
 .booking-action[data-stage="done"] { background: transparent; color: var(--accent); }
 .booking-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.focus-switch label{overflow-wrap:anywhere;padding-inline:8px;text-align:center}
+@media(max-width:620px){.focus-switch{display:flex;flex-wrap:wrap;gap:6px}.focus-switch label,.focus-switch label:first-of-type,[dir=rtl] .focus-switch label,[dir=rtl] .focus-switch label:first-of-type{flex:1 1 110px;border-radius:8px}.focus-panel{flex:0 0 100%;min-width:0}}

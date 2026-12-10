@@ -92,7 +92,7 @@
     if(kind==='additional'&&key==='website'){input.disabled=true;wrap.title='No website section for additional CV information';}
     input.addEventListener('change',()=>{r.visibility[key]=input.checked;render();});
     wrap.append(input,document.createTextNode(label));host.append(wrap);
-   }return host;
+   }const hint=make('span','manager-muted','Display only · published JSON remains public');host.append(hint);return host;
  }
  function action(label,fn){const b=make('button','manager-button',label);b.type='button';b.addEventListener('click',fn);return b;}
  function chips(r){const el=make('div','manager-chips');for(const [w,label] of [['website','Website'],['cv','CV']])el.append(make('span','manager-chip'+(show(r,w)?' is-on':''),label+': '+(show(r,w)?'Visible':'Hidden')));return el;}

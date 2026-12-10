@@ -35,3 +35,5 @@ img{color-scheme:inherit}
 .contact-actions a:first-child{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .contact-actions a:hover{border-color:var(--accent);color:var(--accent)}
 .contact-actions a:first-child:hover{background:var(--accent-hover);color:var(--on-accent)}
+
+#portfolio-load-notice{width:min(1140px,90%);margin:12px auto;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--surface);color:var(--text);font-size:.9rem}

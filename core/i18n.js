@@ -52,7 +52,7 @@
       if (target && target.nodeType === Node.TEXT_NODE) target.nodeValue = lookup(id.slice(5),target.nodeValue);
     }
     for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = lookup(node.dataset.i18n,node.textContent);
-    for (const attr of ['alt','aria-label','href','title']) {
+    for (const attr of ['alt','aria-label','title']) {
       for (const node of document.querySelectorAll('[data-i18n-'+attr+']')) {
         node.setAttribute(attr,lookup(node.getAttribute('data-i18n-'+attr),node.getAttribute(attr)||''));
       }
@@ -61,16 +61,18 @@
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = lookup(page+'.description',description.content);
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
-    window.PortfolioData.render(records,lang,dictionary);
+    if(window.PortfolioData.render(records,lang,dictionary)===false)return;
+    document.getElementById('portfolio-load-notice')?.remove();
     updateLinks(lang);
     try {
       const url = new URL(location.href); url.searchParams.set('lang',lang);
       history.replaceState(history.state,'',url);
     } catch {}
+    document.documentElement.dataset.contentReady='true';
     document.dispatchEvent(new CustomEvent('portfolio:languagechange',{detail:{lang}}));
   }
   async function change(lang,persist=true) {
-    if (!valid(lang)) return;
+    if (!valid(lang)||window.PortfolioPreview?.unavailable) return;
     const request = ++sequence;
     try {
       const [data,records] = await Promise.all([load(lang),window.PortfolioData.load()]);
@@ -79,7 +81,13 @@
       if (persist && !window.PortfolioPreview?.active) try {localStorage.setItem(key,lang);} catch {}
     } catch (error) {
       console.warn('Could not load locale',error);
-      if (request===sequence && lang!=='fr' && !Object.keys(dictionary).length) await change('fr',false);
+      if(request!==sequence)return;
+      if(lang!=='fr'&&!Object.keys(dictionary).length&&!window.PortfolioPreview?.requested){await change('fr',false);return;}
+      let notice=document.getElementById('portfolio-load-notice');
+      if(!notice){notice=document.createElement('p');notice.id='portfolio-load-notice';notice.setAttribute('role','alert');document.body.prepend(notice);}
+      const messages={fr:'Impossible de charger le contenu actualisé. Réessayez en rechargeant la page.',en:'Updated content could not be loaded. Please reload the page.',ar:'تعذّر تحميل المحتوى المحدّث. يرجى إعادة تحميل الصفحة.'};
+      notice.textContent=messages[lang];notice.lang=lang;notice.dir=lang==='ar'?'rtl':'ltr';
+      document.dispatchEvent(new CustomEvent('portfolio:loaderror',{detail:{lang}}));
     }
   }
   document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click',()=>change(button.dataset.language)));

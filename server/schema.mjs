@@ -12,6 +12,7 @@ const vis=v=>exact(v,['website','cv'])&&typeof v.website==='boolean'&&typeof v.c
 export function validateBundle(files,baseline){
  const errs=[];
  if(!exact(files,PATHS)||PATHS.some(p=>!Object.hasOwn(files,p)))return ['Exactly four approved files are required'];
+ for(const p of PATHS)if(new TextEncoder().encode(JSON.stringify(files[p],null,2)+'\n').length>300000)return ['Content file exceeds 300 KB: '+p];
  const d=files[PATHS[0]],group=['experience','skills','education','projects','additional'];
  if(!exact(d,['schemaVersion','profile','experience','skills','education','languages','projects','additional','settings'])||d.schemaVersion!==1)return ['Invalid portfolio shape'];
  const pf=['firstName','lastName','role','location','headline','intro','summary','mobility'],contact=['email','phone','phoneDisplay'];
@@ -23,6 +24,7 @@ export function validateBundle(files,baseline){
   for(const r of d[g]){
    const common=['id','title','description','visibility'],extra=g==='experience'?['period','company','cvDescription']:g==='projects'?['shortName','subtitle','cvDescription','cvTitle','image','page','skillRef']:g==='additional'?[]:['cvDescription'];
    if(!exact(r,[...common,...extra])||!str(r.id)||!vis(r.visibility))return ['Invalid record shape: '+g];
+   if(g==='projects'&&Object.hasOwn(r,'skillRef')&&(!str(r.skillRef)||!r.skillRef))return ['Invalid linked skill reference'];
    const linked=g==='projects'&&!!r.skillRef;
    if(linked&&(!str(r.skillRef)||['cnc','n8n'].includes(r.id)||r.title!==undefined||r.description!==undefined||r.cvDescription!==undefined))return ['Invalid linked project'];
    if(!linked&&(!(g==='additional'?optional(r.title):localized(r.title))||!localized(r.description)))return ['Invalid record text: '+g];

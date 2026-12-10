@@ -1,0 +1,66 @@
+"""Optional Chromium integration smoke. Run from a full checkout; no network or credentials needed."""
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright
+import json
+
+root = Path(__file__).resolve().parent.parent
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
+Thread(target=server.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{server.server_port}"
+data = json.loads((root / "data/portfolio.json").read_text(encoding="utf-8"))
+pages = ("index", "experience", "skills", "education", "projects", "cnc", "n8n", "contact", "cv")
+errors = []
+try:
+    with sync_playwright() as p, TemporaryDirectory() as output:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        for language in ("fr", "en", "ar"):
+            for name in pages:
+                page.goto(f"{base}/{name}.html?lang={language}")
+                page.wait_for_function("document.documentElement.dataset.contentReady === 'true'")
+                assert page.locator("html").get_attribute("lang") == language
+                assert page.locator("html").get_attribute("dir") == ("rtl" if language == "ar" else "ltr")
+                if name == "cv":
+                    assert page.locator(".cv-role").inner_text() == data["profile"]["role"][language]
+                    assert page.locator("#cv-print").is_enabled()
+                    page.pdf(path=str(Path(output) / f"cv-{language}.pdf"), prefer_css_page_size=True, print_background=True)
+                    assert (Path(output) / f"cv-{language}.pdf").stat().st_size > 1000
+        page.set_viewport_size({"width": 390, "height": 844})
+        for name in pages:
+            page.goto(f"{base}/{name}.html?lang=ar")
+            page.wait_for_function("document.documentElement.dataset.contentReady === 'true'")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), f"Mobile overflow: {name}"
+        page.goto(f"{base}/n8n.html?lang=en")
+        page.wait_for_function("document.documentElement.dataset.contentReady === 'true'")
+        action = page.locator(".booking-action")
+        action.click()
+        assert action.get_attribute("data-stage") == "confirm"
+        page.locator('[data-language="ar"]').click()
+        page.wait_for_function("document.documentElement.lang === 'ar'")
+        assert action.get_attribute("data-stage") == "confirm"
+        action.click()
+        assert action.get_attribute("data-stage") == "done"
+        page.goto(f"{base}/admin/index.html?lang=en#profile")
+        page.locator("#manager-content input").first.wait_for()
+        # Edit the actual profile role; ensure draft CV receives it and publishing remains disabled locally.
+        role = page.locator(".manager-edit-field").filter(has_text="Professional title").locator("input")
+        role.fill("Draft technician smoke test")
+        assert page.locator("#publish-data").is_disabled()
+        page.locator("#preview-data").click()
+        page.locator("#preview-page").select_option("cv")
+        frame = page.frame_locator("#preview-frame")
+        frame.locator(".cv-role").filter(has_text="Draft technician smoke test").wait_for()
+        page.locator("#close-preview").click()
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#reset-data").click()
+        assert role.input_value() == data["profile"]["role"]["en"]
+        assert not errors, errors
+        browser.close()
+        print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")
+finally:
+    server.shutdown()

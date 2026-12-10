@@ -33,17 +33,28 @@
     const tr=(key,fallback='')=>t[key]??fallback;
     const L=v=>local(v,lang);
     const make=(tag,cls,value)=>element(tag,cls,L(value));
-    const item=(label,description)=>{const p=element('p','cv-item');if(label)p.append(make('strong','',label),document.createTextNode(' — '));p.append(make('span','',description));return p;};
+    const prefer=(value,fallback)=>L(value).trim()?value:fallback;
+    const item=(label,description)=>{const p=element('p','cv-item');if(L(label).trim())p.append(make('strong','',label),document.createTextNode(' — '));p.append(make('span','',description));return p;};
     const safeId=id=>String(id).replace(/[^a-zA-Z0-9_-]/g,'-');
     const order=(rows,where)=>d.settings?.[where==='cv'?'experienceCvOrder':'experienceWebsiteOrder']==='newest-first'?[...rows].reverse():rows;
     function updateContact(){
       const p=d.profile,phone=p.phone, email=p.email;
       if(!/^\+[0-9]{6,15}$/.test(phone)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
       document.querySelectorAll('a[href^="tel:"]').forEach(a=>{a.href='tel:'+phone;a.textContent=p.phoneDisplay||phone;});
-      document.querySelectorAll('a[href^="mailto:"]').forEach(a=>{a.href='mailto:'+email;if(page==='cv')a.textContent=email;});
+      document.querySelectorAll('a[href^="mailto:"]').forEach(a=>{a.href='mailto:'+encodeURIComponent(email).replace('%40','@');if(page==='cv')a.textContent=email;});
       document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a=>{a.href='https://wa.me/'+phone.slice(1);});
     }
     updateContact();
+    if(['cnc','n8n'].includes(page)){
+      const project=d.projects.find(r=>r.id===page);
+      if(!project||!visible(project,'website')){
+        const url=new URL('projects.html',location.href);
+        url.searchParams.set('lang',lang);
+        if(window.PortfolioPreview?.active)url.searchParams.set('preview','1');
+        location.replace(url.href);
+        return false;
+      }
+    }
     if(page==='experience'){
       const host=document.querySelector('#atelier');
       if(!host)return;
@@ -109,17 +120,18 @@
     if(page==='cv'){
       const sections=document.querySelectorAll('.cv-paper>.cv-section');
       if(sections.length!==5)return;
-      const reset=i=>{const host=sections[i];host.querySelectorAll(':scope > :not(h2)').forEach(n=>n.remove());return host;};
+      const reset=i=>{const host=sections[i];host.hidden=false;host.querySelectorAll(':scope > :not(h2)').forEach(n=>n.remove());return host;};
       const skills=reset(1);
-      for(const r of d.skills.filter(r=>visible(r,'cv')))skills.append(item(r.title,r.cvDescription||r.description));
+      for(const r of d.skills.filter(r=>visible(r,'cv')))skills.append(item(r.title,prefer(r.cvDescription,r.description)));
       const exp=reset(2);
-      for(const r of order(d.experience,'cv').filter(r=>visible(r,'cv'))){const job=element('article','cv-job'),heading=element('div','cv-job-heading');heading.append(make('strong','',r.title),make('span','cv-date',r.period));job.append(heading,make('p','cv-company',r.company),make('p','',r.cvDescription||r.description));exp.append(job);}
+      for(const r of order(d.experience,'cv').filter(r=>visible(r,'cv'))){const job=element('article','cv-job'),heading=element('div','cv-job-heading');heading.append(make('strong','',r.title),make('span','cv-date',r.period));job.append(heading,make('p','cv-company',r.company),make('p','',prefer(r.cvDescription,r.description)));exp.append(job);}
       const edu=reset(3);
-      for(const r of d.education.filter(r=>visible(r,'cv')))edu.append(make('strong','',r.title),make('p','',r.cvDescription||r.description));
+      for(const r of d.education.filter(r=>visible(r,'cv')))edu.append(make('strong','',r.title),make('p','',prefer(r.cvDescription,r.description)));
       if(visible(d.languages,'cv'))edu.append(item(tr('education.h2.text.1','Langues'),d.languages.summary));
       for(const r of d.additional.filter(r=>visible(r,'cv')))edu.append(item(r.title,r.description));
       const projects=reset(4);
-      for(const r of d.projects.filter(r=>visible(r,'cv')).map(r=>projectRecord(r,d)))projects.append(item(r.cvTitle||r.title,r.cvDescription||r.description));
+      for(const r of d.projects.filter(r=>visible(r,'cv')).map(r=>projectRecord(r,d)))projects.append(item(prefer(r.cvTitle,r.title),prefer(r.cvDescription,r.description)));
+      for(const host of [skills,exp,edu,projects])host.hidden=host.children.length===1;
     }
   }
   window.PortfolioData={load,translations,render,local,visible,languages:langs};

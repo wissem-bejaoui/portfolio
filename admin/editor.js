@@ -13,7 +13,7 @@
   if(!d||d.schemaVersion!==1||!d.profile||!d.languages||!d.settings||groups.some(k=>!Array.isArray(d[k])))return ['Invalid portfolio structure'];
   for(const k of profileFields)if(!required(d.profile[k]))errors.push('Profile / '+k+': FR, EN and AR required');
   if(!/^\+\d{6,15}$/.test(d.profile.phone))errors.push('Profile / phone: use international format (+216…)');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.profile.email))errors.push('Profile / email: invalid address');
+  if(!/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(d.profile.email))errors.push('Profile / email: invalid address');
   if(typeof d.profile.phoneDisplay!=='string'||!d.profile.phoneDisplay.trim())errors.push('Profile / display phone required');
   const visibility=(r,path)=>{if(!r.visibility||['website','cv'].some(k=>typeof r.visibility[k]!=='boolean'))errors.push(path+': invalid visibility');};
   for(const k of groups){

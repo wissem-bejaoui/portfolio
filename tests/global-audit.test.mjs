@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,access,readdir} from 'node:fs/promises';
+import vm from 'node:vm';
+import {PATHS,validateBundle} from '../server/schema.mjs';
+import {createHandler} from '../server/worker.mjs';
+const root=new URL('../',import.meta.url),read=p=>readFile(new URL(p,root),'utf8');
+const pages=['index','experience','projects','skills','education','contact','cnc','n8n','cv'];
+const files=Object.fromEntries(await Promise.all(PATHS.map(async p=>[p,JSON.parse(await read(p))])));
+const copy=x=>JSON.parse(JSON.stringify(x)),data=files[PATHS[0]];
+test('all nine pages resolve internal assets, no inline scripts, shared core order',async()=>{
+ for(const page of pages){
+  const html=await read(page+'.html');
+  for(const [,href] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+   if(/^(?:https?:|mailto:|tel:|#)/.test(href))continue;
+   await access(new URL(href.split(/[?#]/)[0],root));
+  }
+  assert.ok(html.indexOf('core/preview.js')<html.indexOf('core/data.js'));
+  assert.ok(html.indexOf('core/data.js')<html.indexOf('core/i18n.js'));
+  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/g.test(html));
+  assert.ok(!/data-i18n-href=/.test(html));
+ }
+});
+test('data and all three locale catalogs validate with strict server boundary',()=>{
+ assert.deepEqual(validateBundle(files,files),[]);
+ const huge=copy(files);huge[PATHS[0]].profile.summary.fr='x'.repeat(310000);
+ assert.ok(validateBundle(huge,files).some(e=>e.includes('300 KB')));
+ const bad=copy(files);bad[PATHS[0]].projects[0].skillRef='';
+ assert.ok(validateBundle(bad,files).some(e=>e.includes('linked skill')));
+});
+test('public scripts parse and admin assets resolve',async()=>{
+ for(const folder of ['core','admin'])for(const file of await readdir(new URL(folder+'/',root))){
+  if(file.endsWith('.js'))new vm.Script(await read(folder+'/'+file),{filename:file});
+ }
+ const html=await read('admin/index.html');
+ for(const [,href] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+  if(/^(?:https?:|mailto:|tel:|about:|#)/.test(href))continue;
+  await access(new URL(href,new URL('admin/',root)));
+ }
+});
+function fakeNode(tag,text=''){
+ const n={tag,textContent:text,children:[],hidden:false,style:{},dataset:{},append(...nodes){this.children.push(...nodes);},querySelectorAll(selector){if(selector===':scope > :not(h2)')return this.children.filter(c=>c.tag!=='h2');return [];},remove(){if(this.parent){this.parent.children=this.parent.children.filter(x=>x!==this);}}};
+ return n;
+}
+async function runtime(page,sections=[]){
+ const window={},redirects=[],document={currentScript:{src:'https://test.example/core/data.js'},documentElement:{dataset:{page}},querySelectorAll:s=>s==='.cv-paper>.cv-section'?sections:[],createElement:tag=>fakeNode(tag),createTextNode:text=>fakeNode('#text',text)};
+ const location={href:'https://test.example/'+page+'.html',replace:url=>redirects.push(url)};
+ const ctx={window,document,location,URL,console};vm.createContext(ctx);vm.runInContext(await read('core/data.js'),ctx);
+ return {core:window.PortfolioData,window,redirects};
+}
+test('hidden detail redirects with locale and preview flag',async()=>{
+ const r=await runtime('cnc'),d=copy(data);d.projects.find(p=>p.id==='cnc').visibility.website=false;r.window.PortfolioPreview={active:true};
+ assert.equal(r.core.render(d,'ar',{}),false);assert.equal(r.redirects.length,1);
+ const u=new URL(r.redirects[0]);assert.equal(u.pathname,'/projects.html');assert.equal(u.searchParams.get('lang'),'ar');assert.equal(u.searchParams.get('preview'),'1');
+});
+test('CV hides empty sections and uses localized fallback for empty overrides',async()=>{
+ const sections=Array.from({length:5},()=>{const n=fakeNode('section');n.children=[fakeNode('h2')];return n;});
+ const r=await runtime('cv',sections),d=copy(data);
+ d.experience.forEach(x=>x.visibility.cv=false);d.skills.forEach(x=>x.visibility.cv=false);
+ const skill=d.skills[0];skill.visibility.cv=true;skill.cvDescription={fr:'',en:'',ar:''};
+ r.core.render(d,'en',{});
+ assert.equal(sections[2].hidden,true);assert.equal(sections[1].hidden,false);
+ assert.equal(sections[1].children[1].children.at(-1).textContent,skill.description.en);
+});
+test('Worker CSP blocks inline scripts, only approved preview may be framed',async()=>{
+ const env={ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'aud',ADMIN_EMAIL:'a@example.com',GITHUB_TOKEN:'test',ASSETS:{fetch:async()=>new Response('ok')}};
+ const handler=createHandler({verify:async()=>true});
+ for(const [p,frame] of [['/admin/index.html','DENY'],['/cv.html?preview=1','SAMEORIGIN']]){
+  const r=await handler(new Request('https://test.example'+p),env);
+  assert.equal(r.headers.get('X-Frame-Options'),frame);
+  assert.ok(r.headers.get('Content-Security-Policy').includes("script-src 'self';"));
+ }
+});

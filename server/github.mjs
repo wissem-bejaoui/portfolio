@@ -13,8 +13,9 @@ export function githubClient(env,transport=fetch){
  async function readFile(path,revision=BRANCH){
    if(!PATHS.includes(path))throw new ApiError(404,'Unknown content file');
    const d=await api('/contents/'+path+'?ref='+revision);
-   if(d.encoding!=='base64'||typeof d.content!=='string'||d.size>300000)throw new ApiError(502,'Invalid repository content');
+   if(d.encoding!=='base64'||typeof d.content!=='string'||!Number.isInteger(d.size)||d.size<0||d.size>300000)throw new ApiError(502,'Invalid repository content');
    const bytes=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+   if(bytes.byteLength!==d.size)throw new ApiError(502,'Repository file size mismatch');
    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  }
  async function snapshotAt(revision){

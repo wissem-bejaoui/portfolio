@@ -23,3 +23,7 @@ The staged assets contain only public site files and Admin UI. Never put credent
 ## History API
 
 Authenticated GET `/api/history` returns recent content commits, GET `/api/version?revision=SHA` returns the selected ancestor's four content files and compatibility status. POST `/api/rollback` requires the same-origin Origin, `X-Portfolio-Action: rollback`, and JSON `{baseRevision,targetRevision}`. The current revision must still match; the historical revision must be an ancestor of v2 and pass current schema/locale validation. Only the four managed JSON files can change, and restore is a new non-force commit. No live deployment is configured yet.
+
+## Release gate
+
+Run the local Node regression suite and browser smoke test from the repository root before deployment. Confirm the real Access login, anonymous denial, snapshot, a small publication to v2, and restore after deployment. Verify the actual GitHub Pages deployment separately. Worker CSP permits scripts from its own origin only (legacy inline 404 redirects are a GitHub Pages feature); preview frames are restricted to the same origin and the approved public pages. JSON publication rejects files above 300 KB each.

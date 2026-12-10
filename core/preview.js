@@ -7,8 +7,12 @@
   try{if(parent.location.origin===location.origin)files=parent.PortfolioDraftPreview?.read(window)||null;}catch{}
  }
  if(files){document.documentElement.dataset.preview='true';}
- const active=!!files;
- window.PortfolioPreview={active,requested,read:path=>files?.[path]};
+ const active=!!files,unavailable=requested&&!active&&window.parent!==window;
+ window.PortfolioPreview={active,requested,unavailable,read:path=>files?.[path]};
+ if(unavailable){
+  const showError=()=>{const message=document.createElement('p');message.setAttribute('role','alert');message.textContent='Draft preview unavailable. Close and reopen it from Portfolio Manager.';document.body.replaceChildren(message);};
+  document.addEventListener('DOMContentLoaded',showError,{once:true});return;
+ }
  if(!active)return;
  // Drafts are not persisted. External/contact links are inert inside preview.
  document.addEventListener('click',event=>{
