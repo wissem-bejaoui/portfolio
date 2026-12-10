@@ -71,3 +71,22 @@ test('Worker CSP blocks inline scripts, only approved preview may be framed',asy
   assert.ok(r.headers.get('Content-Security-Policy').includes("script-src 'self';"));
  }
 });
+
+test('presentation core accepts safe layouts and media, rejects arbitrary markup and URLs',async()=>{
+ const context={URL};vm.createContext(context);vm.runInContext(await read('core/presentation.js'),context);
+ const V=context.PortfolioPresentation;
+ assert.equal(Object.keys(V.presets).length,9);assert.ok(Object.values(V.presets).every(x=>x.length===3));
+ for(const [src,type] of [['assets/animations/cnc-engraver.svg','svg'],['https://example.test/demo.mp4','video'],['https://example.test/photo.webp','photo']])assert.equal(V.source(src,type),true);
+ for(const [src,type] of [['javascript:alert(1)','photo'],['assets/../secret.png','photo'],['http://example.test/a.mp4','video'],['https://example.test/demo.html','video'],['https://user@example.test/demo.png','photo']])assert.equal(V.source(src,type),false);
+ const updated=copy(files);updated[PATHS[0]].settings.presentation={index:{layout:'split',background:'https://example.test/photo.webp'},projects:{layout:'gallery'}};
+ updated[PATHS[0]].projects[0].media=[{type:'video',src:'https://example.test/demo.mp4'}];
+ assert.deepEqual(validateBundle(updated,files),[]);
+ updated[PATHS[0]].projects[0].media[0].src='javascript:alert(1)';
+ assert.ok(validateBundle(updated,files).some(e=>e.includes('media')));
+ updated[PATHS[0]].projects[0].media=[];updated[PATHS[0]].settings.presentation.index.layout='custom-css';
+ assert.ok(validateBundle(updated,files).some(e=>e.includes('Appearance')));
+});
+test('portfolio can remove legacy domain-specific projects while preserving schema',()=>{
+ const updated=copy(files);updated[PATHS[0]].projects=updated[PATHS[0]].projects.filter(p=>!['cnc','n8n'].includes(p.id));
+ assert.deepEqual(validateBundle(updated,files),[]);
+});

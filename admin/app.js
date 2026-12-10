@@ -13,6 +13,7 @@
   ['cv','CV Manager','Review and edit CV-specific content and visibility.','<path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/>'],
   ['translations','Translations','Edit content and website interface translations side by side.','<path d="M3 5h12M9 3v2m4 0c0 6-4 10-9 12m2-9c1 3 3 5 6 7m2 5 4-10 4 10m-6-3h4"/>'],
   ['history','Version history','Review previous content versions and restore safely.','<path d="M3 12a9 9 0 1 0 3-7M3 4v5h5M12 7v5l3 2"/>'],
+  ['appearance','Appearance','Customize each page, layouts and background photos.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18M10 3v12"/>'],
   ['settings','Settings','Review presentation and publication configuration.','<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>']
  ];
  const collections=['experience','skills','education','projects','additional'];
@@ -21,7 +22,7 @@
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const icon=path=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('class','manager-icon');el.setAttribute('aria-hidden','true');el.innerHTML=path;return el;};
  let data,original,catalogs,originalCatalogs,lang='fr',route='overview',filter='all',query='';
- const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory;
+ const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory,V=window.PortfolioPresentation;
  let revision=null,busy=false,conflict=false,connection='local',message='';
  const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
  const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
@@ -29,17 +30,19 @@
  window.PortfolioDraftPreview={read:caller=>dialog.open&&caller===frame.contentWindow&&previewFiles?E.clone(previewFiles):null};
  const draftFiles=()=>P.files(E.normalize(data),catalogs);
  function previewNavigate(){frame.src=P.previewUrl(pageSelect.value,langSelect.value,location.href);}
- previewButton.addEventListener('click',()=>openPreview(route==='cv'?'cv':'index'));
+ previewButton.addEventListener('click',()=>openPreview(({profile:'index',additional:'cv',languages:'education',cv:'cv',appearance:'index'})[route]|| (P.pages.includes(route)?route:'index')));
  function openPreview(page){if(!data||busy||errors().length)return;previewFiles=draftFiles();pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
  pageSelect.addEventListener('change',previewNavigate);langSelect.addEventListener('change',previewNavigate);
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{previewFiles=null;frame.src='about:blank';});
- reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){message='';load();}});
+ reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){clearDraft();message='';load();}});
  publishButton.addEventListener('click',async()=>{
   if(!revision||busy||conflict||!dirty()||errors().length)return;
-  if(!confirm('Publish validated changes to GitHub branch v2?'))return;
-  const submitted=draftFiles();busy=true;message='Publishing…';status();
+  const submitted=draftFiles();
+  const changes=H.compare(P.files(original,originalCatalogs),submitted);
+  const summary=changes.slice(0,8).map(c=>c.path).join('\n');
+  if(!confirm('Publish '+changes.length+' changed field(s)?\n\n'+summary+(changes.length>8?'\n…':'')+'\n\nYour website content will be updated.'))return;busy=true;message='Publishing…';status();
   try{const result=await P.publish(revision,submitted);revision=result.revision;original=E.clone(submitted['data/portfolio.json']);originalCatalogs=Object.fromEntries(T.langs.map(l=>[l,E.clone(submitted['locales/'+l+'.json'])]));data=E.clone(original);catalogs=E.clone(originalCatalogs);message=result.changed.length?'Committed to v2 · '+revision.slice(0,7)+' · Site deployment may take time.':'No content changes to publish.';}
   catch(e){conflict=true;message=(e.status===409?'Conflict: GitHub changed. ':e.status===401||e.status===403?'Session expired. ':'Publication not confirmed. ')+(e.message||'Request failed')+' Export your changes before reloading.';if(e.details?.length)message+=' '+e.details.slice(0,3).join('; ');}
   finally{busy=false;render();}
@@ -47,9 +50,31 @@
  const translationFilters={scope:'all',group:'all',status:'all',query:''};
  const notice=document.querySelector('.manager-notice');
  const exportButton=document.getElementById('export-data'),resetButton=document.getElementById('reset-data');
+ const draftKey='portfolio-manager-draft-v1';let draftSaved=false;
+ function clearDraft(){try{localStorage.removeItem(draftKey);}catch{}draftSaved=false;}
+ function saveDraft(){
+  if(!data||!original||busy||conflict)return;
+  if(!dirty()){clearDraft();return;}
+  try{localStorage.setItem(draftKey,JSON.stringify({baseline:P.files(original,originalCatalogs),data,catalogs}));draftSaved=true;}catch{draftSaved=false;}
+ }
+ function recoverDraft(){
+  try{
+   const raw=localStorage.getItem(draftKey);if(!raw)return;
+   const stored=JSON.parse(raw);
+   if(!stored.data||!stored.catalogs||!stored.baseline)return;
+   if(H.compare(stored.baseline,P.files(original,originalCatalogs)).length){
+    if(confirm('An older unpublished draft is available but the published content changed. Download the draft for safekeeping?')){
+     const url=URL.createObjectURL(new Blob([JSON.stringify({schemaVersion:1,files:P.files(stored.data,stored.catalogs)},null,2)],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-recovered-draft.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    clearDraft();return;
+   }
+   if(stored.data.schemaVersion===1&&T.langs.every(l=>stored.catalogs[l]&&typeof stored.catalogs[l]==='object')&&confirm('Recover your unpublished local changes?')){data=E.clone(stored.data);catalogs=E.clone(stored.catalogs);message='Local changes recovered.';}
+   else clearDraft();
+  }catch{clearDraft();}
+ }
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
  const errors=()=>[...E.validate(data),...T.validateCatalogs(catalogs,originalCatalogs)];
- function status(){if(!data)return;const issues=errors();notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
  function changed(){if(!conflict)message='';status();}
  window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
  exportButton.addEventListener('click',()=>{const next=E.normalize(data);const issues=[...E.validate(next),...T.validateCatalogs(catalogs,originalCatalogs)];if(issues.length){alert(issues.join('\n'));return;}const bundle={schemaVersion:1,files:{'data/portfolio.json':next,...Object.fromEntries(T.langs.map(l=>['locales/'+l+'.json',catalogs[l]]))}};const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download='portfolio-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='Change bundle exported (data + FR/EN/AR). Nothing has been published.';});
@@ -102,11 +127,60 @@
   const chevron=icon('<path d="m6 9 6 6 6-6"/>');chevron.classList.add('manager-chevron');
   s.append(name,chips(r),chevron);const b=make('div','manager-record-body');const keys=kind==='experience'?['title','company','period','description','cvDescription']:kind==='projects'?(r.skillRef?['shortName','subtitle','cvTitle','image']:['shortName','title','subtitle','description','cvDescription','cvTitle','image']):kind==='additional'?['title','description']:['title','description','cvDescription'];
   if(r.skillRef)b.append(make('p','manager-muted','Title and description are inherited from skill: '+r.skillRef));
-  b.append(editFields(r,keys),visibilityEditor(r,kind));
+  b.append(editFields(r,kind==='projects'?keys.filter(k=>k!=='image'):keys));if(kind==='projects')b.append(mediaEditor(r));b.append(visibilityEditor(r,kind));
   const actions=make('div','manager-edit-actions'),idx=data[kind].findIndex(x=>x.id===r.id);
   const up=action('↑ Move up',()=>{E.move(data,kind,r.id,-1);render();}),down=action('↓ Move down',()=>{E.move(data,kind,r.id,1);render();});up.disabled=idx===0;down.disabled=idx===data[kind].length-1;
   const del=action('Delete',()=>{if(!confirm('Delete this record from the local data?'))return;try{E.remove(data,kind,r.id);render();}catch(e){alert(e.message);}});del.classList.add('manager-danger');
-  actions.append(up,down,del);b.append(actions);d.append(s,b);return d;
+  const dup=action('Duplicate',()=>{const copy=E.clone(r);copy.id='record-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));if(kind==='projects')copy.page='';data[kind].splice(idx+1,0,copy);render();const found=[...content.querySelectorAll('details')].find(d=>d.querySelector('summary small')?.textContent===copy.id);if(found){found.open=true;found.scrollIntoView({block:'nearest'});}});actions.append(up,down,dup,del);b.append(actions);d.append(s,b);return d;
+ }
+ function mediaEditor(r){
+  const host=make('section','manager-media-editor');
+  host.append(make('h3','','Project media'),make('p','manager-muted','Images, animated SVGs and videos. Use a public HTTPS file URL or an existing portfolio asset. Videos never autoplay.'));
+  const list=make('div','manager-list');
+  function ensure(){if(r.media===undefined)r.media=E.clone(V.media(r));return r.media;}
+  function draw(){
+   list.replaceChildren();
+   const media=V.media(r);
+   media.forEach((m,i)=>{
+    const line=make('div','manager-media-row'),type=make('select','manager-select'),src=make('input','manager-input');
+    for(const [value,label] of [['photo','Photo'],['svg','Animated SVG'],['video','Video']]){const o=make('option','',label);o.value=value;type.append(o);}type.value=m.type;type.setAttribute('aria-label','Media type');
+    src.value=m.src;src.placeholder='https://… or assets/…';src.setAttribute('aria-label','Media URL');
+    const preview=make('div','manager-media-preview');
+    function refresh(){preview.replaceChildren();const current=V.media(r)[i];const el=V.node(current);if(el)preview.append(el);else preview.append(make('p','manager-muted','Enter a supported file URL.'));}
+    type.addEventListener('change',()=>{ensure()[i].type=type.value;changed();refresh();});
+    src.addEventListener('input',()=>{ensure()[i].src=src.value;changed();});
+    src.addEventListener('change',refresh);
+    const remove=action('Remove',()=>{ensure().splice(i,1);changed();draw();});
+    line.append(type,src,remove);list.append(line,preview);refresh();
+   });
+   add.disabled=media.length>=8;
+  }
+  const add=action('+ Add media',()=>{ensure().push({type:'photo',src:''});changed();draw();list.querySelector('.manager-media-row:last-of-type input')?.focus();});
+  const library=make('select','manager-select');library.setAttribute('aria-label','Built-in media');for(const [value,label] of [['','Choose built-in media'],['assets/images/workshop.webp','Workshop photo'],['assets/animations/cnc-engraver.svg','CNC animation'],['assets/animations/n8n-workflow.svg','Workflow animation']]){const o=make('option','',label);o.value=value;library.append(o);}
+  library.addEventListener('change',()=>{if(library.value&&V.media(r).length<8){ensure().push({type:library.value.endsWith('.svg')?'svg':'photo',src:library.value});changed();draw();}library.value='';});
+  host.append(list,add,library);draw();return host;
+ }
+ function appearance(){
+  const p=panel('Page designs');
+  p.append(make('p','manager-muted','Choose a layout per page. Existing content and translations stay unchanged.'));
+  const names={index:'Home',experience:'Experience',skills:'Skills',education:'Education',projects:'Projects',contact:'Contact',cv:'CV',cnc:'CNC detail',n8n:'n8n detail'};
+  for(const [page,presets] of Object.entries(V.presets)){
+   const section=make('details','manager-record'),summary=make('summary'),title=make('div','manager-record-title'),current=V.config(data,page);
+   title.append(make('h3','',names[page]),make('small','',current.layout));summary.append(title,icon('<path d="m6 9 6 6 6-6"/>'));
+   const body=make('div','manager-record-body'),choices=make('div','manager-layout-choices');
+   const write=patch=>{data.settings.presentation??={};data.settings.presentation[page]={...V.config(data,page),...patch};if(data.settings.presentation[page].background===undefined)delete data.settings.presentation[page].background;changed();};
+   for(const name of presets){
+    const b=action(name[0].toUpperCase()+name.slice(1),()=>{write({layout:name});title.querySelector('small').textContent=name;for(const x of choices.children)x.setAttribute('aria-pressed',String(x===b));});b.setAttribute('aria-pressed',String(name===current.layout));choices.append(b);
+   }
+   body.append(choices);
+   if(page!=='cv'){
+    const label=make('label','manager-edit-field'),input=make('input','manager-input');label.append(make('span','manager-muted','Background photo'));input.placeholder='HTTPS image URL or assets/images/…';input.value=current.background??(page==='index'?'assets/images/workshop.webp':'');
+    input.addEventListener('input',()=>write({background:input.value}));label.append(input);
+    const actions=make('div','manager-edit-actions');actions.append(action('Workshop photo',()=>{input.value='assets/images/workshop.webp';write({background:input.value});}),action('No photo',()=>{input.value='';write({background:''});}));body.append(label,actions);
+   }
+   body.append(action('Preview page',()=>openPreview(page)));section.append(summary,body);p.append(section);
+  }
+  content.append(p);
  }
  function updateLanguage(){
   for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',String(b.dataset.lang===lang));
@@ -118,8 +192,8 @@
    const a=make('a','manager-metric');a.href='#'+k;a.append(make('span','manager-muted',routes.find(r=>r[0]===k)[1]),make('strong','',String(data[k].length)),make('span','manager-muted',data[k].filter(r=>show(r,'website')).length+' on website'));metrics.append(a);
   }
   const grid=make('div','manager-overview-grid'),p=panel('Profile'),q=panel('Publishing');
-  p.append(fieldList(data.profile,['summary','headline','intro','mobility','phoneDisplay','phone','email']));
-  q.append(make('p','','Preview your draft locally, then publish from an authenticated Worker session or export a change bundle.'));
+  p.append(fieldList(data.profile,['summary','headline','intro','mobility','phoneDisplay','phone','email']),action('Edit profile',()=>{location.hash='profile';}));
+  q.append(make('p','','Preview your changes, customize page designs or review previous versions.'));const quick=make('div','manager-edit-actions');quick.append(action('Preview website',()=>openPreview('index')),action('Page designs',()=>{location.hash='appearance';}),action('History',()=>{location.hash='history';}));q.append(quick);
   const link=make('a','manager-link','Review CV ↗');link.href='../cv.html?lang='+lang;q.append(link);
   grid.append(p,q);content.append(metrics,grid);
  }
@@ -182,19 +256,35 @@
   rebuildGroups();bar.append(search,scope,group,state,count);p.append(stats,bar,list);content.append(p);refreshStats();draw();
  }
  function cv(){
-  const p=panel('CV content');p.append(make('p','manager-muted','Local CV visibility is reflected below. Preview the draft or open the current committed CV.'));
-  const a=make('a','manager-link','Open published CV ↗');a.href='../cv.html?lang='+lang;p.append(a,action('Preview draft CV',()=>openPreview('cv')));
-  for(const k of collections){const records=data[k].filter(r=>show(r,'cv'));p.append(make('h3','',routes.find(r=>r[0]===k)[1]+' · '+records.length));for(const r of records)p.append(row(r,k));}content.append(p);
+  const p=panel('CV builder');p.append(make('p','manager-muted','Choose what belongs on your CV. Edit the source record once; the website and CV share the same content.'));
+  const controls=make('div','manager-edit-actions'),link=make('a','manager-link','Open published CV ↗');link.href='../cv.html?lang='+lang;
+  controls.append(action('Preview draft CV',()=>openPreview('cv')),link);p.append(controls);
+  for(const k of collections){
+   const section=make('details','manager-record'),summary=make('summary'),name=make('div','manager-record-title');
+   const updateCount=()=>name.querySelector('small').textContent=data[k].filter(r=>show(r,'cv')).length+' / '+data[k].length+' included';
+   name.append(make('h3','',routes.find(r=>r[0]===k)[1]),make('small',''));updateCount();summary.append(name,icon('<path d="m6 9 6 6 6-6"/>'));
+   const list=make('div','manager-record-body');
+   for(const r of data[k]){
+    const line=make('div','manager-cv-row'),label=make('label','manager-check'),toggle=make('input');toggle.type='checkbox';toggle.checked=show(r,'cv');
+    toggle.addEventListener('change',()=>{r.visibility.cv=toggle.checked;updateCount();changed();});
+    label.append(toggle,document.createTextNode(title(k==='projects'?linked(r):r)));line.append(label,action('Edit',()=>{location.hash=k;setTimeout(()=>{const found=[...content.querySelectorAll('details')].find(x=>x.querySelector('summary small')?.textContent===r.id);if(found){found.open=true;found.scrollIntoView({block:'nearest'});}},0);}));list.append(line);
+   }
+   section.append(summary,list);p.append(section);
+  }
+  const l=make('label','manager-check'),check=make('input');check.type='checkbox';check.checked=show(data.languages,'cv');check.addEventListener('change',()=>{data.languages.visibility.cv=check.checked;changed();});l.append(check,document.createTextNode('Include languages'));p.append(l,action('CV design',()=>{location.hash='appearance';}));content.append(p);
  }
  function history(){
   const p=panel('Version history'),list=make('div','manager-list'),detail=make('div','manager-history-detail');
   p.append(make('p','manager-muted','Recent content commits on v2. Restoring creates a new commit with the selected version’s four content files only. Code and Git history are preserved.'));
-  content.append(p);p.append(list,detail);
+  content.append(p);p.append(list);
   if(connection!=='connected'||!revision){list.append(make('p','manager-empty','Connect through the protected Admin service to access history.'));return;}
   const openedRevision=revision;
   const valid=()=>p.isConnected&&route==='history'&&revision===openedRevision&&!busy;
-  let selection=0;
-  async function inspect(entry){
+  let selection=0,selectedRow=null;
+  async function inspect(entry,item){
+   if(selectedRow===item){selection++;detail.remove();detail.replaceChildren();item.classList.remove('is-selected');item.querySelector('button').setAttribute('aria-expanded','false');selectedRow=null;return;}
+   if(selectedRow){selectedRow.classList.remove('is-selected');selectedRow.querySelector('button').setAttribute('aria-expanded','false');}
+   selectedRow=item;item.classList.add('is-selected');item.querySelector('button').setAttribute('aria-expanded','true');item.after(detail);
    const request=++selection;detail.replaceChildren(make('p','manager-muted','Loading selected version…'));
    try{
     const v=await P.version(entry.revision);if(!valid()||request!==selection)return;
@@ -215,6 +305,9 @@
      finally{busy=false;render();}
     });
     restore.disabled=conflict||dirty()||!changes.length;actions.append(restore);detail.append(actions);
+    if(!changes.length)detail.append(make('p','manager-muted','This version already matches your current content.'));
+    else if(dirty())detail.append(make('p','manager-muted','Publish or discard your pending changes before restoring.'));
+    else if(conflict)detail.append(make('p','manager-muted','Reload before restoring.'));
     const values=v=>v===undefined?'—':typeof v==='string'?v:JSON.stringify(v,null,2);
     let limit=20;const diff=make('div','manager-list');
     function drawDiff(){
@@ -237,7 +330,9 @@
    for(const entry of result.entries){
     const item=make('div','manager-history-row'),info=make('div','manager-record-title');
     info.append(make('h3','',entry.message||'Content update'),make('small','',entry.revision.slice(0,7)+' · '+(entry.date?new Date(entry.date).toLocaleString():'Unknown date')),make('p','manager-muted',entry.paths.join(' · ')));
-    item.append(info,action('Compare',()=>inspect(entry)));list.append(item);
+    const button=action('Compare',()=>inspect(entry,item));button.setAttribute('aria-expanded','false');
+    if(entry.revision===result.revision)info.append(make('span','manager-chip is-on','Current version'));
+    item.append(info,button);list.append(item);
    }
    if(!result.entries.length)list.append(make('p','manager-empty','No content versions found.'));
   }).catch(e=>{if(valid())list.replaceChildren(make('p','manager-empty',e.message||'Unable to load history'));});
@@ -251,17 +346,20 @@
   content.replaceChildren();
   if(route==='overview')overview();
   else if(collections.includes(route))collection(route);
-  else if(route==='profile'){const p=panel('Personal information');p.append(editFields(data.profile,Object.keys(data.profile)));content.append(p);}
+  else if(route==='profile'){for(const [heading,keys] of [['Identity',['firstName','lastName','role','location']],['Introduction',['headline','intro','summary','mobility']],['Contact',['email','phone','phoneDisplay']]]){const p=panel(heading);p.append(editFields(data.profile,keys));content.append(p);}}
   else if(route==='languages'){const p=panel('Language proficiency');p.append(editFields(data.languages,['summary']),visibilityEditor(data.languages,'languages'));content.append(p);}
   else if(route==='cv')cv();
   else if(route==='translations')translations();
   else if(route==='history')history();
+  else if(route==='appearance')appearance();
   else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));content.append(p,q);}
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
  function navigate(){const hash=location.hash.slice(1);const next=routes.some(r=>r[0]===hash)?hash:'overview';if(route!==next){query='';filter='all';}route=next;render();}
- for(const r of routes){const a=make('a','manager-nav-link');a.href='#'+r[0];a.append(icon(r[3]),make('span','',r[1]));nav.append(a);}
+ const menu=document.getElementById('manager-menu');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('is-open',open);});
+ const headings={overview:'Workspace',experience:'Content',cv:'Publishing',appearance:'Design & settings'};
+ for(const r of routes){if(headings[r[0]])nav.append(make('p','manager-nav-heading',headings[r[0]]));const a=make('a','manager-nav-link');a.href='#'+r[0];a.append(icon(r[3]),make('span','',r[1]));a.addEventListener('click',()=>{nav.classList.remove('is-open');menu.setAttribute('aria-expanded','false');});nav.append(a);}
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
  window.addEventListener('hashchange',navigate);
  navigate();
@@ -274,10 +372,10 @@
    document.getElementById('manager-signout').hidden=!remote;
    if(remote){original=remote.data;originalCatalogs=remote.catalogs;revision=remote.revision;}
    else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));revision=null;}
-   data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;
+   data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;recoverDraft();
   }catch(error){connection='blocked';if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
   finally{busy=false;content.setAttribute('aria-busy','false');if(data)navigate();}
  }
- document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){original=E.clone(data);originalCatalogs=E.clone(catalogs);}});
+ document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){clearDraft();original=E.clone(data);originalCatalogs=E.clone(catalogs);}});
  load();
 })();

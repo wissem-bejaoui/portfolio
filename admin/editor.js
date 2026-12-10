@@ -7,7 +7,6 @@
  const required=(v)=>v&&langs.every(l=>typeof v[l]==='string'&&v[l].trim());
  const optional=(v)=>v==null||v&&langs.every(l=>typeof v[l]==='string')&&(langs.every(l=>!v[l].trim())||required(v));
  const profileFields=['firstName','lastName','role','location','headline','intro','summary','mobility'];
- const reserved=new Set(['cnc','n8n']);
  function validate(d){
   const errors=[];
   if(!d||d.schemaVersion!==1||!d.profile||!d.languages||!d.settings||groups.some(k=>!Array.isArray(d[k])))return ['Invalid portfolio structure'];
@@ -37,9 +36,9 @@
     }
    }
   }
-  for(const id of reserved)if(!d.projects.some(r=>r.id===id))errors.push('Projects / '+id+': required by existing detail page; hide instead of deleting');
   if(!required(d.languages.summary))errors.push('Languages / summary: FR, EN and AR required');visibility(d.languages,'Languages');
   for(const k of ['experienceWebsiteOrder','experienceCvOrder'])if(!['oldest-first','newest-first'].includes(d.settings[k]))errors.push('Settings / '+k+': invalid order');
+  errors.push(...(globalThis.PortfolioPresentation?.validate(d)||[]));
   return errors;
  }
  function newRecord(kind,id){
@@ -52,7 +51,6 @@
  }
  function add(d,k,id){if(d[k].some(r=>r.id===id))throw Error('ID already exists');const r=newRecord(k,id);d[k].push(r);return r;}
  function remove(d,k,id){
-  if(k==='projects'&&reserved.has(id))throw Error('This project has a dedicated page. Hide it instead.');
   if(k==='skills'&&d.projects.some(r=>r.skillRef===id))throw Error('This skill is linked to a project. Remove that link/project first.');
   const i=d[k].findIndex(r=>r.id===id);if(i<0)throw Error('Record not found');d[k].splice(i,1);
  }

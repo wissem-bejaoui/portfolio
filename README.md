@@ -64,3 +64,9 @@ For Windows, use [the guided deployment](server/DEPLOY-WINDOWS.md). Start with `
 ## Google sign-in migration
 
 The previous Cloudflare Access setup sections describe retired development phases. The current Worker uses direct Google OIDC and signed sessions, without Zero Trust. Follow [the current Windows setup](server/DEPLOY-WINDOWS.md); only the personal Google account is accepted. Public site and local browser editor are unchanged.
+
+## Portfolio Builder: presentation core
+
+The manager now includes per-page layout presets, background photos and project media (public HTTPS direct files or tracked assets). SVGs are rendered as images, not injected markup; video files use native controls, never autoplay. Current content and default classic layouts are preserved. External media loads from its host and must be publicly accessible. Direct file URLs only; embedded websites, YouTube iframe previews and binary uploads are not yet supported. Background photos are not printed on the CV. Design settings and media are stored in the same validated content bundle.
+
+Manager usability: grouped navigation, mobile menu, sticky publish toolbar, change summary before publication, inline history comparison, shared-record CV visibility builder, and local unpublished draft recovery. Draft recovery checks content equality against its original baseline; a conflicting draft can be exported instead of overwriting changed published content. Local storage contains public portfolio draft content, never login credentials.

@@ -30,6 +30,7 @@
   }
   function render(d,lang,t){
     const page=document.documentElement.dataset.page;
+    window.PortfolioPresentation?.apply(d,page);
     const tr=(key,fallback='')=>t[key]??fallback;
     const L=v=>local(v,lang);
     const make=(tag,cls,value)=>element(tag,cls,L(value));
@@ -53,6 +54,14 @@
         if(window.PortfolioPreview?.active)url.searchParams.set('preview','1');
         location.replace(url.href);
         return false;
+      }
+      if(project.media!==undefined&&window.PortfolioPresentation){
+        const article=document.getElementById(page);
+        if(article&&!article.querySelector('.portfolio-media-gallery')){
+          const gallery=window.PortfolioPresentation.gallery(project);
+          if(page==='cnc')article.querySelector('.engraver-drawing')?.remove();
+          if(gallery.children.length)article.append(gallery);
+        }
       }
     }
     if(page==='experience'){
@@ -81,6 +90,23 @@
       const host=document.querySelector('.focus-switch');if(!host)return;
       const selected=host.querySelector('input:checked')?.value||host.querySelector('input:checked')?.id?.replace('pick-','');
       const rows=d.projects.filter(r=>visible(r,'website')).map(r=>projectRecord(r,d));
+      const detailId=new URLSearchParams(location.search).get('project');
+      const detailProject=detailId&&rows.find(r=>r.id===detailId);
+      if(detailProject){
+        document.documentElement.dataset.projectDetail='true';
+        if(host.dataset.dataReady==='detail'){
+          const copy=host.querySelector('.focus-copy');
+          copy.querySelector('h2').textContent=L(detailProject.title);
+          copy.querySelector('p').textContent=L(detailProject.description);
+          copy.querySelector('a').textContent=tr('cnc.a.text.1','All projects');
+          return;
+        }
+        host.replaceChildren(element('legend','sr',L(detailProject.title)));
+        const panel=element('article','focus-panel');panel.style.display='block';
+        if(window.PortfolioPresentation){const gallery=window.PortfolioPresentation.gallery(detailProject);if(gallery.children.length)panel.append(gallery);}
+        const copy=element('div','focus-copy'),back=element('a','',tr('cnc.a.text.1','All projects'));back.href='projects.html';
+        copy.append(make('h2','',detailProject.title),make('p','',detailProject.description),back);panel.append(copy);host.append(panel);host.dataset.dataReady='detail';return;
+      }
       // Language changes update the existing preview nodes, preserving the selected project and SVG playback.
       if(host.dataset.dataReady==='true'){
         host.querySelector('legend').textContent=tr('projects.legend.text.1','Choisir un projet');
@@ -105,16 +131,17 @@
         const id=safeId(r.id),input=element('input','focus-radio');input.type='radio';input.name='project';input.id='pick-'+id;input.value=id;input.setAttribute('aria-controls','preview-'+id);
         const label=make('label','',r.shortName);label.htmlFor=input.id;
         const panel=element('div','focus-panel');panel.id='preview-'+id;
-        if(/^assets\/[\w./-]+\.(?:svg|webp|png|jpe?g)$/i.test(r.image||'')&&!r.image.includes('..')){const img=element('img','focus-art');img.src=r.image;img.alt='';panel.append(img);}
+        if(window.PortfolioPresentation&&r.media!==undefined){const gallery=window.PortfolioPresentation.gallery(r);if(gallery.children.length)panel.append(gallery);}
+        else if(/^assets\/[\w./-]+\.(?:svg|webp|png|jpe?g)$/i.test(r.image||'')&&!r.image.includes('..')){const img=element('img','focus-art');img.src=r.image;img.alt='';panel.append(img);}
         const copy=element('div','focus-copy');copy.append(make('h2','',r.title),element('p','',L(r.subtitle)||L(r.description)));
         if(/^(?:cnc|n8n)\.html$/.test(r.page||'')){const a=element('a','',tr('projects.a.text.1','Voir le projet')+' '+(lang==='ar'?'←':'→'));a.href=r.page;copy.append(a);}
-        else if(L(r.subtitle)&&r.description)copy.append(make('p','',r.description));
+        else{if(L(r.subtitle)&&r.description)copy.append(make('p','',r.description));const a=element('a','',tr('projects.a.text.1','View project')+' '+(lang==='ar'?'←':'→'));a.href='projects.html?project='+encodeURIComponent(r.id);copy.append(a);}
         panel.append(copy);host.append(input,label);panels.push({input,panel});
       }
       for(const {panel} of panels)host.append(panel);
       const initial=panels.find(p=>p.input.value===selected)||panels[0];
       if(initial)initial.input.checked=true;
-      function choose(){for(const {input,panel} of panels){panel.hidden=!input.checked;panel.style.display=input.checked?'block':'none';}}
+      function choose(){const all=['gallery','showcase'].includes(document.documentElement.dataset.layout);for(const {input,panel} of panels){panel.hidden=!all&&!input.checked;panel.style.display=all||input.checked?'block':'none';if(panel.hidden)panel.querySelectorAll('video').forEach(v=>v.pause());}}
       panels.forEach(({input})=>input.addEventListener('change',choose));choose();host.dataset.dataReady='true';
     }
     if(page==='cv'){

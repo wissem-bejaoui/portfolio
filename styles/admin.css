@@ -116,3 +116,20 @@ body.manager-login{display:grid;place-items:center;min-height:100svh;padding:24p
 .manager-google:hover{background:#f1f3f4}.manager-google:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .manager-login-error{padding:10px;background:var(--raised);border:1px solid var(--border);border-radius:6px;font-size:.85rem}
 #manager-signout[hidden]{display:none}
+
+#manager-menu{display:none}.manager-nav-heading{font-size:.72rem;text-transform:uppercase;color:var(--muted);padding:10px 12px 3px;font-weight:650}.manager-nav-heading:first-child{padding-top:0}
+.manager-sidebar{position:sticky;top:0;align-self:start;max-height:100svh;overflow:auto}
+.manager-global-actions{position:sticky;top:0;z-index:5;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--border)}
+#manager-save-state{margin-inline-end:auto}.manager-more{position:relative}.manager-more summary{list-style:none;cursor:pointer}.manager-more summary::-webkit-details-marker{display:none}
+.manager-more-menu{position:absolute;z-index:7;inset-inline-end:0;top:100%;display:grid;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:170px}
+.manager-global-actions [hidden]{display:none!important}
+.manager-layout-choices{display:flex;gap:8px;flex-wrap:wrap}.manager-layout-choices button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.manager-media-editor{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+.manager-media-row{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.manager-media-preview{max-width:400px;margin-block:8px}.manager-media-preview .portfolio-media{max-height:220px}
+@media(max-width:650px){.manager-sidebar{position:static;max-height:none;overflow:visible}#manager-menu{display:block}#manager-nav{display:none}#manager-nav.is-open{display:grid}.manager-media-row{grid-template-columns:1fr}.manager-global-actions{gap:5px}#manager-save-state{flex-basis:100%}}
+
+.manager-history-row.is-selected{border-bottom:0;background:var(--raised);padding-inline:10px;border-radius:8px 8px 0 0}
+.manager-list>.manager-history-detail:not(:empty){margin:0 0 10px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:0 0 8px 8px}
+
+.manager-cv-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-block:6px}.manager-cv-row label{min-width:0;overflow-wrap:anywhere}

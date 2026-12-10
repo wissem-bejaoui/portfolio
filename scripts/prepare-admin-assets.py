@@ -15,7 +15,7 @@ approved = {
     "admin": {".js", ".html"},
     "core": {".js"},
     "styles": {".css"},
-    "assets": {".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico"},
+    "assets": {".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico", ".avif", ".gif", ".mp4", ".webm"},
     "data": {".json"},
     "locales": {".json"},
 }

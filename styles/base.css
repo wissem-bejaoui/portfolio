@@ -37,3 +37,43 @@ img{color-scheme:inherit}
 .contact-actions a:first-child:hover{background:var(--accent-hover);color:var(--on-accent)}
 
 #portfolio-load-notice{width:min(1140px,90%);margin:12px auto;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--surface);color:var(--text);font-size:.9rem}
+
+/* Per-page presets use existing shared tokens; classic preserves the original layout. */
+#portfolio-page-background{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.13;z-index:-1;pointer-events:none}
+.portfolio-media-gallery{display:grid;gap:12px;min-width:0}
+.portfolio-media{display:block;width:100%;max-width:100%;max-height:65vh;object-fit:contain;border-radius:8px;background:var(--bg)}
+html[data-page=index][data-layout=split] main .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:clamp(24px,5vw,72px);min-height:70svh;background:var(--bg);color:var(--text)}
+html[data-page=index][data-layout=split] .hero::before{display:none}
+html[data-page=index][data-layout=split] .hero>div:first-child{width:100%;margin:0}
+html[data-page=index][data-layout=split] .hero-photo{position:relative;z-index:auto;min-height:280px;max-height:65svh;border-radius:10px}
+html[data-page=index][data-layout=split] .hero .intro,html[data-page=index][data-layout=split] .hero .secondary{color:var(--muted)}
+html[data-page=index][data-layout=split] .hero .eyebrow,html[data-page=index][data-layout=split] .hero h1 span{color:var(--accent)}
+html[data-page=index][data-layout=centered] main .hero{text-align:center;align-items:center}
+html[data-page=index][data-layout=centered] .hero::before{background:#101114d9}
+html[data-page=index][data-layout=centered] .hero :is(.role,.intro){margin-inline:auto}
+html[data-page=index][data-layout=centered] .hero .buttons{justify-content:center}
+html[data-page=experience]:not([data-layout=classic]) .page-thread{display:none}
+html[data-page=experience][data-layout=cards] #atelier .row{display:block;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-block:12px;padding:20px}
+html[data-page=experience][data-layout=compact] #atelier .row{background:none;padding-block:10px;gap:12px}
+html[data-page=experience]:not([data-layout=classic]) #atelier .row{opacity:1!important;transform:none!important;translate:none!important}
+html[data-page=skills][data-layout=list] .skills{grid-template-columns:1fr}
+html[data-page=skills][data-layout=compact] .skills{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+html[data-page=skills][data-layout=compact] .skills .card{padding:14px;box-shadow:none}
+html[data-page=education][data-layout=stacked] .training{grid-template-columns:1fr}
+html[data-page=education][data-layout=cards] .training>div{padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+html[data-page=contact][data-layout=centered] #contact{text-align:center;padding-block:clamp(36px,9vw,100px)}
+html[data-page=contact][data-layout=centered] .contact-actions{justify-content:center}
+html[data-page=contact][data-layout=compact] #contact{max-width:620px;padding:20px;box-shadow:none}
+html[data-page=cv][data-layout=minimal] .cv-paper{border-radius:0;box-shadow:none}
+html[data-page=cv][data-layout=minimal] .cv-section h2{border-bottom:0;color:var(--text)}
+html[data-page=cv][data-layout=modern] .cv-identity{padding:14px;background:var(--soft);border-radius:6px}
+html[data-page=cv][data-layout=modern] .cv-section h2{border-bottom:2px solid var(--accent)}
+html[data-page=cnc][data-layout=stacked] .pcb-project{grid-template-columns:1fr}
+html[data-page=cnc][data-layout=compact] .pcb-project{padding:14px;gap:12px}
+html[data-page=n8n][data-layout=stacked] .automation-work{max-width:760px;margin-inline:auto}
+html[data-page=n8n][data-layout=compact] .automation-work{padding:14px}
+@media(max-width:650px){html[data-page=index][data-layout=split] main .hero{grid-template-columns:1fr;gap:16px;padding:24px}html[data-page=index][data-layout=split] .hero-photo{min-height:0;max-height:45svh}}
+@media print{#portfolio-page-background{display:none!important}}
+
+html[data-page=index][data-layout=split] main .hero:has(.hero-photo[hidden]){grid-template-columns:1fr}
+html[data-page=index] .hero-photo[hidden]{display:none}

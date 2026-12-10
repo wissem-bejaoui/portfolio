@@ -74,3 +74,14 @@
 
 .focus-switch label{overflow-wrap:anywhere;padding-inline:8px;text-align:center}
 @media(max-width:620px){.focus-switch{display:flex;flex-wrap:wrap;gap:6px}.focus-switch label,.focus-switch label:first-of-type,[dir=rtl] .focus-switch label,[dir=rtl] .focus-switch label:first-of-type{flex:1 1 110px;border-radius:8px}.focus-panel{flex:0 0 100%;min-width:0}}
+
+html[data-page=projects]:is([data-layout=gallery],[data-layout=showcase]) .focus-switch{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px}
+html[data-page=projects]:is([data-layout=gallery],[data-layout=showcase]) .focus-switch>label,html[data-page=projects]:is([data-layout=gallery],[data-layout=showcase]) .focus-radio{display:none}
+html[data-page=projects]:is([data-layout=gallery],[data-layout=showcase]) .focus-panel{grid-column:auto;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+html[data-page=projects][data-layout=showcase] .focus-switch{grid-template-columns:1fr!important}
+html[data-page=projects][data-layout=showcase] .focus-panel{padding:clamp(16px,4vw,36px)}
+html[data-page=projects][data-layout=gallery] .focus-copy h2{font-size:1.35rem}
+@media(max-width:650px){html[data-page=projects][data-layout=gallery] .focus-switch{grid-template-columns:1fr!important}}
+
+html[data-page=projects][data-project-detail=true] .focus-switch{grid-template-columns:1fr!important;width:min(100%,64rem)}
+html[data-page=projects][data-project-detail=true] .focus-panel{grid-column:1/-1}

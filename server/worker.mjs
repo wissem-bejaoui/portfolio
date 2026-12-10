@@ -3,7 +3,7 @@ import {loginPage,errorCode} from './login.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
 import {PATHS} from './schema.mjs';
 const MAX=512000;
-const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
+const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
 const redirect=(location,cookies=[])=>{const headers=new Headers({...security,Location:location});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});};
 const login=(error=false)=>new Response(loginPage(error),{headers:{...security,'Referrer-Policy':'same-origin','Content-Security-Policy':security['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://accounts.google.com"),'Content-Type':'text/html; charset=utf-8'}});
