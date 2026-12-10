@@ -1,0 +1,9 @@
+.project-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1rem; }
+.project-list a { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: .75rem; padding: clamp(1rem,3vw,2rem); background: #192a21; border: 1px solid #45604e; border-radius: 12px; text-decoration: none; color: inherit; }
+.project-list a:hover,.project-list a:focus-visible { border-color: #bbf383; }
+.project-list small { grid-column: 1/-1; color: #bed0be; }
+.project-list h2 { margin: 0; font-size: clamp(1.35rem,3vw,2rem); }
+.project-list span,.project-back { color: #bbf383; }
+.project-back { display: inline-block; margin-block-end: 1.25rem; text-underline-offset: .25em; }
+.project-detail h1.section-title { font-size: clamp(1.85rem,4vw,3.6rem); margin-block: .5rem 1rem; overflow-wrap: break-word; }
+.flow-live .flow-panel > h3 { display: none; }
