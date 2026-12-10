@@ -64,3 +64,16 @@
 @media(max-width:900px){.manager-shell{grid-template-columns:175px minmax(0,1fr)}.manager-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.manager-header{gap:6px}.manager-brand{font-size:.88rem}.manager-brand small{display:none}.manager-mark{width:32px;height:32px}.manager-header nav{gap:2px}.manager-link{font-size:.78rem;padding:0 4px}.manager-shell{display:block}.manager-sidebar{padding:10px 14px;border-inline-end:0;border-bottom:1px solid var(--border)}.manager-sidebar>.manager-caption,.manager-sidebar-foot{display:none}#manager-nav{display:flex;overflow-x:auto;gap:4px;scrollbar-width:thin}.manager-nav-link{white-space:nowrap;padding:7px 9px}.manager-main{padding:16px}.manager-overview-grid{grid-template-columns:1fr}.manager-field{grid-template-columns:1fr;gap:2px}.manager-record summary{flex-wrap:wrap}.manager-record-title{flex-basis:calc(100% - 32px)}.manager-chips{padding-inline-start:0}.manager-panel{padding:13px}}
 @media(prefers-reduced-motion:reduce){.manager-chevron{transition:none}}
+
+.manager-edit-fields{display:grid;gap:12px}
+.manager-edit-field{display:grid;gap:5px;min-width:0}
+.manager-edit-field input,.manager-edit-field textarea,.manager-edit-field select{width:100%;min-width:0}
+.manager-edit-field textarea{resize:vertical;min-height:76px;line-height:1.5}
+.manager-edit-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.manager-global-actions{justify-content:flex-end;margin-bottom:16px}
+.manager-global-actions .primary{border:0;font:inherit;font-weight:700;min-height:44px;cursor:pointer}
+.manager-button:disabled,.manager-global-actions button:disabled{opacity:.45;cursor:default}
+.manager-check{display:flex;align-items:center;gap:7px;font-size:.84rem;min-height:36px;padding-inline-end:8px}
+.manager-check input{width:18px;height:18px}
+.manager-danger{margin-inline-start:auto}
+.manager-record-body .manager-edit-actions{padding-block-start:5px}

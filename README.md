@@ -31,4 +31,8 @@ Add the same translation key in all three locale JSON files. Use `data-i18n` on 
 
 ## Admin workspace (phase 2)
 
-Open `/admin/index.html` on a local HTTP server or the v2 preview. It is a responsive **read-only** workspace using the same theme and data core. Select FR/EN/AR to inspect translated fields; links open the matching website or CV locale. It has no authentication, write API, credentials or publishing capability. Its `noindex` tag is not an access-control mechanism; only already-public content is shown. Do not put secrets or private records in public JSON. Phase 3 will implement the editor; secure server-side authentication and publication are separate phases.
+Open `/admin/index.html` on a local HTTP server or the v2 preview. It is a responsive **local editing** workspace using the same theme and data core. Select FR/EN/AR to inspect translated fields; links open the matching website or CV locale. It has no authentication, write API, credentials or publishing capability. Its `noindex` tag is not an access-control mechanism; only already-public content is shown. Do not put secrets or private records in public JSON. The editor has no server write access. Secure server-side authentication and publication are separate phases.
+
+## Smart Editor (phase 3)
+
+Edit fields in FR, EN and AR; add, delete, reorder records; change visibility and experience display order. All edits are held in memory and are never published by this interface. Export JSON validates the full data model and downloads `portfolio.json`; discard restores the loaded source. Reload/close can lose unexported edits (browser warning when dirty). Existing CNC/n8n detail pages require their records, so deletion is prevented; visibility can be changed. Linked skills cannot be deleted while referenced. Additional CV-only records do not have a public website section. The website/CV links still show published content, not local edits. No credentials should be entered here.
