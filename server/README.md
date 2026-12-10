@@ -27,3 +27,7 @@ Authenticated GET `/api/history` returns recent content commits, GET `/api/versi
 ## Release gate
 
 Run the local Node regression suite and browser smoke test from the repository root before deployment. Confirm the real Access login, anonymous denial, snapshot, a small publication to v2, and restore after deployment. Verify the actual GitHub Pages deployment separately. Worker CSP permits scripts from its own origin only (legacy inline 404 redirects are a GitHub Pages feature); preview frames are restricted to the same origin and the approved public pages. JSON publication rejects files above 300 KB each.
+
+## Windows guided deployment
+
+Use [DEPLOY-WINDOWS.md](DEPLOY-WINDOWS.md) and scripts/admin-deploy.ps1 for the local validation, login, deployment, interactive secrets and anonymous verification steps. The Access policy itself is configured in the Cloudflare dashboard. No account credentials are stored by the script.

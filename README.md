@@ -56,3 +56,7 @@ The protected History section lists recent commits touching the four managed fil
 ## Global audit (phase 8)
 
 Local validation (no GitHub Actions): `node --test tests/*.test.mjs`. Use Node.js 22+ and Python 3. For an optional actual-browser smoke test, install Playwright Python (`python -m pip install playwright`, `python -m playwright install chromium`) and run `python scripts/browser-smoke.py` from the repository root. The browser test starts its own localhost HTTP server. The Worker still requires Cloudflare Access configuration and live deployment verification. Display visibility is not privacy: the public JSON and Git history remain readable and the static French fallback may contain older public content. Never enter private information. Draft preview is in memory, and if its frame cannot access the draft, it shows an error instead of substituting the published page. Metadata titles and descriptions remain editable in the locale catalogs. CV pagination may vary with browser/font and content; verify the generated PDFs before use.
+
+## Deployment setup
+
+For Windows, use [the guided deployment](server/DEPLOY-WINDOWS.md). Start with `powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Validate`. The default action is validation only; actual Worker deployment and secret changes require separate explicit actions. No Cloudflare account configuration or public Pages branch change has been performed.
