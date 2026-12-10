@@ -36,3 +36,7 @@ Open `/admin/index.html` on a local HTTP server or the v2 preview. It is a respo
 ## Smart Editor (phase 3)
 
 Edit fields in FR, EN and AR; add, delete, reorder records; change visibility and experience display order. All edits are held in memory and are never published by this interface. Export JSON validates the full data model and downloads `portfolio.json`; discard restores the loaded source. Reload/close can lose unexported edits (browser warning when dirty). Existing CNC/n8n detail pages require their records, so deletion is prevented; visibility can be changed. Linked skills cannot be deleted while referenced. Additional CV-only records do not have a public website section. The website/CV links still show published content, not local edits. No credentials should be entered here.
+
+## Translation Manager (phase 4)
+
+The Translations section edits the three languages side by side, including canonical professional content and existing public interface keys. Search by text or field, filter by content/interface, section, missing/complete/optional status, and view per-language coverage. Empty optional CV overrides do not count as missing. The editor checks catalog keys and nonempty values before exporting. Export changes downloads `portfolio-changes.json`, a local bundle containing the canonical data and the three locale files; discard restores both. No automatic translation or GitHub write is performed. The Admin interface itself remains English. The public website/CV links still show published data until the preview/publish phase.

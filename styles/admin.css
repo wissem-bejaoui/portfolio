@@ -77,3 +77,13 @@
 .manager-check input{width:18px;height:18px}
 .manager-danger{margin-inline-start:auto}
 .manager-record-body .manager-edit-actions{padding-block-start:5px}
+
+.manager-translation-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:14px}
+.manager-translation-stats .manager-metric strong{font-size:1.25rem}
+.manager-translation-list{display:grid;gap:0}
+.manager-translation-record{border-top:1px solid var(--border);padding-block:14px;min-width:0}
+.manager-translation-head{display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:9px}
+.manager-translation-head p{overflow-wrap:anywhere}
+.manager-translation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.manager-translation-grid textarea{min-height:92px}
+@media(max-width:850px){.manager-translation-grid{grid-template-columns:1fr}.manager-translation-grid textarea{min-height:66px}}
