@@ -7,9 +7,9 @@
  const home=file.match(/^(en|ar)\.html$/);
  const cv=file.match(/^Wissem-Bejaoui-CV(?:-EN)?\.pdf$/);
  if (!old && !home && !cv) return;
- const target=new URL(cv?'assets/cv/'+file:old?old[1]+'.html':'index.html',url);
+ const target=new URL(cv?(url.pathname.includes('/assets/cv/')?'../../cv.html':'cv.html'):old?old[1]+'.html':'index.html',url);
  target.search=url.search;target.hash=url.hash;
- if (!cv) target.searchParams.set('lang',old?old[2]:home[1]);
+ target.searchParams.set('lang',cv?(file.includes('-EN')?'en':'fr'):old?old[2]:home[1]);
  location.replace(target);
 })();
 </script></head><body><h1>Page not found</h1><p><a href="./index.html">Retour au portfolio / Back to portfolio</a></p></body></html>

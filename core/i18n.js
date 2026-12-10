@@ -31,7 +31,7 @@
   function updateLinks(lang) {
     for (const link of document.querySelectorAll('a[href]')) {
       const href = link.getAttribute('href');
-      if (!/^(?:index|experience|projects|skills|education|contact|cnc|n8n)\.html(?:[?#]|$)/.test(href)) continue;
+      if (!/^(?:index|experience|projects|skills|education|contact|cnc|n8n|cv)\.html(?:[?#]|$)/.test(href)) continue;
       const url = new URL(href,location.href);
       url.searchParams.set('lang',lang);
       link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
