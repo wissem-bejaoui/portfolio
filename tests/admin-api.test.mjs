@@ -71,7 +71,7 @@ test('anonymous login shell, protected API/assets, same-origin sign-in and logou
  assert.equal((await h(new Request('https://wrong.test/api/session'),env)).status,403);
  for(const path of ['/auth/start','/auth/logout'])for(const origin of ['https://other.test','null',undefined])assert.equal((await h(req(path,{method:'POST',headers:origin===undefined?{}:{Origin:origin}}),env)).status,403);
  const start=await h(req('/auth/start',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(start.status,303);assert.match(start.headers.get('Location'),/^https:\/\/accounts\.google\.com\//);
- assert.equal((await h(req('/auth/callback?code=x&state=x'),env)).headers.get('Location'),'/auth/login?error=1');
+ assert.equal((await h(req('/auth/callback?code=x&state=x'),env)).headers.get('Location'),'/auth/login?error=AUTH-01');
  const logout=await h(req('/auth/logout',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(logout.status,303);assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
 });
 test('publish requires same origin, custom action and valid JSON',async()=>{
@@ -122,4 +122,21 @@ test('admin native logout form preserves same-origin header policy',async()=>{
  const r=await h(new Request(cfg.origin+'/admin/index.html'),{...env,ASSETS:{fetch:async()=>new Response('<form method="post" action="/auth/logout"></form>')}});
  assert.equal(r.status,200);assert.equal(r.headers.get('Referrer-Policy'),'same-origin');
  const api=await h(new Request(cfg.origin+'/api/session'),env);assert.equal(api.headers.get('Referrer-Policy'),'no-referrer');
+});
+
+test('callback diagnostics identify missing flow, state and token exchange without leaking secrets',async()=>{
+ const h=createHandler();
+ const req=path=>new Request(cfg.origin+path);
+ for(const [query,code] of [['?code=x&state=x','AUTH-01'],['?error=access_denied','AUTH-02']]){
+  const r=await h(req('/auth/callback'+query),env);
+  assert.equal(r.headers.get('Location'),'/auth/login?error='+code);
+ }
+ const flow=await begin(cfg),state=new URL(flow.location).searchParams.get('state');
+ const cb=s=>new Request(cfg.redirect+'?code=test&state='+s,{headers:{Cookie:flow.cookie.split(';')[0]}});
+ await assert.rejects(complete(cb('bad'),cfg),e=>e.code==='AUTH-03');
+ for(const [error,code] of [['invalid_client','AUTH-04'],['invalid_grant','AUTH-05'],['other','AUTH-06']]){
+  await assert.rejects(complete(cb(state),cfg,async()=>Response.json({error,error_description:'PRIVATE'}, {status:400})),e=>e.code===code&&!e.message.includes('PRIVATE'));
+ }
+ const r=await h(req('/auth/login?error=%3Cscript%3E'),env);
+ const html=await r.text();assert.match(html,/AUTH-10/);assert.ok(!html.includes('<script>'));
 });

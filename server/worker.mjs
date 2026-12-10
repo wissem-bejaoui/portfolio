@@ -1,5 +1,5 @@
-import {config,authenticate,begin,complete,clearFlow,clearSession} from './auth.mjs';
-import {loginPage} from './login.mjs';
+import {config,authenticate,begin,complete,clearFlow,clearSession,SignInError} from './auth.mjs';
+import {loginPage,errorCode} from './login.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
 import {PATHS} from './schema.mjs';
 const MAX=512000;
@@ -23,7 +23,7 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
    const url=new URL(request.url),path=url.pathname;
    if(url.origin!==c.origin)return json({error:'Unexpected admin origin'},403);
    const signedIn=await verify(request,c);
-   if(path==='/auth/login'&&request.method==='GET')return signedIn?redirect('/admin/index.html'):login(url.searchParams.has('error'));
+   if(path==='/auth/login'&&request.method==='GET')return signedIn?redirect('/admin/index.html'):login(url.searchParams.get('error'));
    if(path==='/auth/start'&&request.method==='POST'){
     if(request.headers.get('Origin')!==c.origin)return json({error:'Invalid origin'},403);
     if(signedIn)return redirect('/admin/index.html');
@@ -31,7 +31,7 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
    }
    if(path==='/auth/callback'&&request.method==='GET'){
     try{return redirect('/admin/index.html',[await complete(request,c),clearFlow()]);}
-    catch{return redirect('/auth/login?error=1',[clearFlow()]);}
+    catch(e){const code=errorCode(e instanceof SignInError?e.code:'AUTH-10');console.warn('Portfolio sign-in failed:',code);return redirect('/auth/login?error='+code,[clearFlow()]);}
    }
    if(path==='/auth/logout'&&request.method==='POST'){
     if(request.headers.get('Origin')!==c.origin)return json({error:'Invalid origin'},403);

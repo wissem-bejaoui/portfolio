@@ -3,6 +3,7 @@ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const issuer='https://accounts.google.com',jwks='https://www.googleapis.com/oauth2/v3/certs';
 const FLOW='__Host-portfolio-flow',SESSION='__Host-portfolio-session',FLOW_TTL=600,SESSION_TTL=3600;
 const now=()=>Math.floor(Date.now()/1000);
+export class SignInError extends Error{constructor(code){super(code);this.code=code;}}
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=s=>{if(typeof s!=='string'||!/^[A-Za-z0-9_-]+$/.test(s))throw Error('Invalid encoding');return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));};
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -39,7 +40,7 @@ export async function authenticate(request,c){
 }
 export function claimsValid(p,c,nonce,t=now()){
  return !!p&&['https://accounts.google.com','accounts.google.com'].includes(p.iss)&&p.aud===c.clientId&&(!p.azp||p.azp===c.clientId)&&
- p.email===c.email&&p.email_verified===true&&typeof p.sub==='string'&&!!p.sub&&p.nonce===nonce&&
+ typeof p.email==='string'&&p.email===c.email&&p.email_verified===true&&typeof p.sub==='string'&&!!p.sub&&p.nonce===nonce&&
  Number.isFinite(p.exp)&&p.exp>t&&Number.isFinite(p.iat)&&p.iat<=t+30&&p.iat>=t-600&&(p.nbf===undefined||Number.isFinite(p.nbf)&&p.nbf<=t);
 }
 let cache=null;
@@ -50,17 +51,30 @@ async function keys(transport,refresh=false){
  const d=await r.json();if(!Array.isArray(d.keys))throw Error('Invalid Google keys');
  cache={keys:d.keys,until:Date.now()+300000};return d.keys;
 }
-export async function verifyGoogle(token,c,nonce,transport=fetch){
+async function checkedGoogle(token,c,nonce,transport){
+ if(typeof token!=='string'||token.length>16000)throw new SignInError('AUTH-07');
+ let header,claims,h,p,s;
  try{
-  if(typeof token!=='string'||token.length>16000)return null;
-  const [h,p,s,...extra]=token.split('.');if(extra.length)return null;
-  const header=parse(h),claims=parse(p);
-  if(header.alg!=='RS256'||typeof header.kid!=='string'||!claimsValid(claims,c,nonce))return null;
-  const find=ks=>ks.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig'));
-  let k=find(await keys(transport));if(!k)k=find(await keys(transport,true));if(!k)return null;
+  const parts=token.split('.');if(parts.length!==3)throw Error('Invalid token');
+  [h,p,s]=parts;header=parse(h);claims=parse(p);
+  if(header.alg!=='RS256'||typeof header.kid!=='string')throw Error('Invalid header');
+ }catch{throw new SignInError('AUTH-07');}
+ const find=ks=>ks.find(k=>k.kid===header.kid&&k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig'));
+ let k;
+ try{ k=find(await keys(transport));if(!k)k=find(await keys(transport,true)); }
+ catch{throw new SignInError('AUTH-09');}
+ if(!k)throw new SignInError('AUTH-09');
+ let valid=false;
+ try{
   const publicKey=await crypto.subtle.importKey('jwk',k,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',publicKey,unb64(s),enc.encode(h+'.'+p))?claims:null;
- }catch{return null;}
+  valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',publicKey,unb64(s),enc.encode(h+'.'+p));
+ }catch{throw new SignInError('AUTH-07');}
+ if(!valid)throw new SignInError('AUTH-07');
+ if(!claimsValid(claims,c,nonce))throw new SignInError(claimsValid(claims,{...c,email:claims.email},nonce)&&claims.email!==c.email?'AUTH-08':'AUTH-07');
+ return claims;
+}
+export async function verifyGoogle(token,c,nonce,transport=fetch){
+ try{return await checkedGoogle(token,c,nonce,transport);}catch{return null;}
 }
 export async function begin(c){
  const state=random(),nonce=random(),verifier=random(),exp=now()+FLOW_TTL;
@@ -72,11 +86,21 @@ export async function begin(c){
 export const clearFlow=()=>cookie(FLOW,'',0);
 export const clearSession=()=>cookie(SESSION,'',0);
 export async function complete(request,c,transport=fetch){
- const flow=await open(readCookie(request,FLOW),c,'flow'),q=new URL(request.url).searchParams;
- if(!flow||q.has('error')||q.getAll('state').length!==1||q.getAll('code').length!==1||q.get('state')!==flow.state||!q.get('code'))throw Error('Invalid sign-in request');
- const response=await transport('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:q.get('code'),client_id:c.clientId,client_secret:c.clientSecret,redirect_uri:c.redirect,grant_type:'authorization_code',code_verifier:flow.verifier})});
- if(!response.ok)throw Error('Google exchange failed');
- const tokens=await response.json(),p=await verifyGoogle(tokens.id_token,c,flow.nonce,transport);
- if(!p)throw Error('Account not authorized');
- return cookie(SESSION,await seal({kind:'session',origin:c.origin,aud:c.clientId,email:p.email,sub:p.sub,exp:now()+SESSION_TTL},c),SESSION_TTL);
+ const q=new URL(request.url).searchParams;
+ if(q.has('error'))throw new SignInError('AUTH-02');
+ const flow=await open(readCookie(request,FLOW),c,'flow');
+ if(!flow)throw new SignInError('AUTH-01');
+ if(q.getAll('state').length!==1||q.getAll('code').length!==1||q.get('state')!==flow.state||!q.get('code'))throw new SignInError('AUTH-03');
+ let response;
+ try{
+  response=await transport('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:q.get('code'),client_id:c.clientId,client_secret:c.clientSecret,redirect_uri:c.redirect,grant_type:'authorization_code',code_verifier:flow.verifier})});
+ }catch{throw new SignInError('AUTH-06');}
+ if(!response.ok){
+  let code;try{code=(await response.json()).error;}catch{}
+  throw new SignInError(['invalid_client','unauthorized_client'].includes(code)?'AUTH-04':['invalid_grant','redirect_uri_mismatch','invalid_request'].includes(code)?'AUTH-05':'AUTH-06');
+ }
+ let tokens;try{tokens=await response.json();}catch{throw new SignInError('AUTH-06');}
+ const p=await checkedGoogle(tokens?.id_token,c,flow.nonce,transport);
+ try{return cookie(SESSION,await seal({kind:'session',origin:c.origin,aud:c.clientId,email:p.email,sub:p.sub,exp:now()+SESSION_TTL},c),SESSION_TTL);}
+ catch{throw new SignInError('AUTH-10');}
 }
