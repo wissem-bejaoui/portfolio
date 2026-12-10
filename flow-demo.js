@@ -1,14 +1,48 @@
 (() => {
-  const demo=document.querySelector('.flow-demo');
-  const buttons=[...demo.querySelectorAll('.flow-controls button')];
-  function choose(selected){
-    for(const button of buttons){
-      const active=button===selected;
-      document.getElementById(button.getAttribute('aria-controls')).hidden=!active;
-      button.setAttribute('aria-pressed',String(active));
+  const demo = document.querySelector('.flow-demo');
+  if (!demo) return;
+
+  const selectors = [...demo.querySelectorAll('.flow-controls button')];
+  const booking = demo.querySelector('#flow-booking');
+  const chat = booking.querySelector('.chat-window');
+  const messages = [...chat.querySelectorAll('.bubble')];
+  const outcomes = booking.querySelector('.chat-outcomes');
+  const labels = {
+    fr: ['Essayer la prise de rendez-vous', 'Confirmer le rendez-vous', 'Recommencer'],
+    en: ['Try booking a visit', 'Confirm appointment', 'Try again'],
+    ar: ['جرّب حجز موعد', 'نأكّد الموعد', 'عاود جرّب']
+  };
+  const [start, confirm, replay] = labels[document.documentElement.lang] || labels.fr;
+  const action = document.createElement('button');
+  action.type = 'button';
+  action.className = 'booking-action';
+  chat.querySelector('.chat-log').setAttribute('aria-live', 'polite');
+  outcomes.setAttribute('aria-live', 'polite');
+
+  function showBooking(stage) {
+    chat.hidden = stage === 'start';
+    messages.forEach((message, index) => {
+      message.hidden = stage === 'start' || (stage === 'confirm' && index >= 2);
+    });
+    outcomes.hidden = stage !== 'done';
+    action.textContent = {start, confirm, done: replay}[stage];
+    action.dataset.stage = stage;
+  }
+
+  action.addEventListener('click', () => {
+    showBooking(action.dataset.stage === 'confirm' ? 'done' : 'confirm');
+  });
+  booking.insertBefore(action, outcomes);
+
+  function choose(selected) {
+    for (const button of selectors) {
+      const active = button === selected;
+      document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+      button.setAttribute('aria-pressed', String(active));
     }
   }
-  for(const button of buttons)button.addEventListener('click',()=>choose(button));
+  for (const button of selectors) button.addEventListener('click', () => choose(button));
   demo.classList.add('flow-live');
-  choose(buttons[0]);
+  showBooking('start');
+  choose(selectors[0]);
 })();
