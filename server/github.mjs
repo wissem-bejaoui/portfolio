@@ -17,26 +17,55 @@ export function githubClient(env,transport=fetch){
    const bytes=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  }
- async function snapshot(){
-  const revision=await head();
+ async function snapshotAt(revision){
   const files=Object.fromEntries(await Promise.all(PATHS.map(async path=>[path,await readFile(path,revision)])));
   return {revision,files};
+ }
+ async function snapshot(){return snapshotAt(await head());}
+ async function history(){
+  const revision=await head();
+  const batches=await Promise.all(PATHS.map(async path=>{
+   const rows=await api('/commits?sha='+revision+'&path='+encodeURIComponent(path)+'&per_page=20');
+   if(!Array.isArray(rows))throw new ApiError(502,'Invalid GitHub history');
+   return rows.filter(r=>sha(r.sha)).map(r=>({revision:r.sha,date:r.commit?.committer?.date||'',message:String(r.commit?.message||'').split('\n')[0].slice(0,250),path}));
+  }));
+  const unique=new Map();for(const row of batches.flat()){if(!unique.has(row.revision))unique.set(row.revision,{revision:row.revision,date:row.date,message:row.message,paths:[]});unique.get(row.revision).paths.push(row.path);}
+  return {revision,entries:[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40)};
+ }
+ async function historical(target,current){
+  if(!sha(target))throw new ApiError(400,'Invalid historical revision');
+  if(target!==current){const comparison=await api('/compare/'+target+'...'+current+'?per_page=1');if(comparison.status!=='ahead'&&comparison.status!=='identical')throw new ApiError(422,'Revision is not an ancestor of v2');}
+  try{return await snapshotAt(target);}catch{throw new ApiError(422,'This version does not contain the current four content files or cannot be read');}
+ }
+ async function version(target){
+  const current=await snapshot(),old=await historical(target,current.revision);
+  const errors=validateBundle(old.files,current.files);
+  return {...old,baseRevision:current.revision,compatible:!errors.length,issues:errors.slice(0,100)};
+ }
+ async function rollback(body){
+  if(!body||Object.keys(body).some(k=>!['baseRevision','targetRevision'].includes(k))||!sha(body.baseRevision)||!sha(body.targetRevision))throw new ApiError(400,'Invalid rollback request');
+  const current=await snapshot();if(body.baseRevision!==current.revision)throw new ApiError(409,'Content changed on GitHub. Reload before restoring.');
+  const old=await historical(body.targetRevision,current.revision);
+  return commitFiles(current,old.files,'Restore portfolio content from '+body.targetRevision.slice(0,12));
  }
  async function publish(body){
   if(!body||Object.keys(body).some(k=>!['baseRevision','files'].includes(k))||!sha(body.baseRevision))throw new ApiError(400,'Invalid publication request');
   const current=await snapshot();
   if(body.baseRevision!==current.revision)throw new ApiError(409,'Content changed on GitHub. Reload before publishing.');
-  const errors=validateBundle(body.files,current.files);
+  return commitFiles(current,body.files,'Update portfolio content via Admin Manager');
+ }
+ async function commitFiles(current,files,message){
+  const errors=validateBundle(files,current.files);
   if(errors.length)throw new ApiError(422,'Validation failed',errors.slice(0,100));
-  const changed=PATHS.filter(p=>JSON.stringify(body.files[p])!==JSON.stringify(current.files[p]));
+  const changed=PATHS.filter(p=>JSON.stringify(files[p])!==JSON.stringify(current.files[p]));
   if(!changed.length)return {revision:current.revision,changed:[]};
   const parent=await api('/git/commits/'+current.revision);
-  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:changed.map(path=>({path,mode:'100644',type:'blob',content:JSON.stringify(body.files[path],null,2)+'\n'}))});
-  const commit=await api('/git/commits','POST',{message:'Update portfolio content via Admin Manager',tree:tree.sha,parents:[current.revision]});
+  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:changed.map(path=>({path,mode:'100644',type:'blob',content:JSON.stringify(files[path],null,2)+'\n'}))});
+  const commit=await api('/git/commits','POST',{message,tree:tree.sha,parents:[current.revision]});
   if(!sha(commit.sha))throw new ApiError(502,'Invalid GitHub commit');
   if(await head()!==current.revision)throw new ApiError(409,'Branch changed while publishing. Reload and retry.');
   await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
   return {revision:commit.sha,changed};
  }
- return {snapshot,publish,readFile};
+ return {snapshot,publish,readFile,history,version,rollback};
 }

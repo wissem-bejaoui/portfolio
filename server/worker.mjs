@@ -20,10 +20,12 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
    const url=new URL(request.url),path=url.pathname;
    if(path==='/api/session'&&request.method==='GET')return json({authenticated:true,repository:REPO,branch:BRANCH});
    if(path==='/api/snapshot'&&request.method==='GET')return json(await client(env).snapshot());
-   if(path==='/api/publish'&&request.method==='POST'){
-    if(request.headers.get('Origin')!==url.origin||request.headers.get('X-Portfolio-Action')!=='publish')return json({error:'Cross-origin or unconfirmed request'},403);
+   if(path==='/api/history'&&request.method==='GET')return json(await client(env).history());
+   if(path==='/api/version'&&request.method==='GET')return json(await client(env).version(url.searchParams.get('revision')));
+   if((path==='/api/publish'||path==='/api/rollback')&&request.method==='POST'){
+    if(request.headers.get('Origin')!==url.origin||request.headers.get('X-Portfolio-Action')!==path.split('/').pop())return json({error:'Cross-origin or unconfirmed request'},403);
     if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return json({error:'JSON required'},415);
-    return json(await client(env).publish(await readBody(request)));
+    const body=await readBody(request);return json(await (path==='/api/rollback'?client(env).rollback(body):client(env).publish(body)));
    }
    if(request.method==='GET'&&PATHS.includes(path.slice(1)))return json(await client(env).readFile(path.slice(1)));
    if(path.startsWith('/api/'))return json({error:'Endpoint not found'},404);

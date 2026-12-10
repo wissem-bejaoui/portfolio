@@ -28,9 +28,26 @@
   if(!revision(r.revision)||!Array.isArray(r.changed)||r.changed.some(p=>!paths.includes(p)))throw Error('Unverified publication result; reload before retrying');
   return r;
  }
+ async function history(){
+  const r=await request('history');
+  if(!revision(r.revision)||!Array.isArray(r.entries)||r.entries.some(e=>!revision(e.revision)||typeof e.message!=='string'||typeof e.date!=='string'||!Array.isArray(e.paths)||e.paths.some(p=>!paths.includes(p))))throw Error('Invalid history response');
+  return r;
+ }
+ async function version(target){
+  if(!revision(target))throw Error('Invalid revision');
+  const r=await request('version?revision='+target);const s=snapshot(r);
+  if(s.revision!==target||!revision(r.baseRevision)||typeof r.compatible!=='boolean'||!Array.isArray(r.issues))throw Error('Invalid historical version');
+  return {...s,baseRevision:r.baseRevision,compatible:r.compatible,issues:r.issues};
+ }
+ async function rollback(baseRevision,targetRevision){
+  if(!revision(baseRevision)||!revision(targetRevision))throw Error('Invalid rollback revision');
+  const r=await request('rollback',{method:'POST',headers:{'Content-Type':'application/json','X-Portfolio-Action':'rollback'},body:JSON.stringify({baseRevision,targetRevision})});
+  if(!revision(r.revision)||!Array.isArray(r.changed)||r.changed.some(p=>!paths.includes(p)))throw Error('Unverified restore result; reload before retrying');
+  return r;
+ }
  function previewUrl(page,lang,base){
   if(!pages.includes(page)||!languages.includes(lang))throw Error('Invalid preview route');
   const url=new URL('../'+page+'.html',base);url.searchParams.set('lang',lang);url.searchParams.set('preview','1');return url.href;
  }
- globalThis.PortfolioPublish={files,snapshot,connect,publish,previewUrl,pages,languages};
+ globalThis.PortfolioPublish={files,snapshot,connect,publish,history,version,rollback,previewUrl,pages,languages};
 })();

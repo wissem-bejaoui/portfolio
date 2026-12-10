@@ -19,3 +19,7 @@ The Worker source is prepared, not deployed. It is pinned to wissem-bejaoui/port
 5. Run local automated tests: node --test tests/admin-api.test.mjs. Verify live Access policy, preview framing and GitHub permission behavior before using publication.
 
 The staged assets contain only public site files and Admin UI. Never put credentials in these folders. Generated .admin-assets and local secret files are ignored by git. The static site's existing publication setup is unchanged. This is a source-level implementation, not a production security audit.
+
+## History API
+
+Authenticated GET `/api/history` returns recent content commits, GET `/api/version?revision=SHA` returns the selected ancestor's four content files and compatibility status. POST `/api/rollback` requires the same-origin Origin, `X-Portfolio-Action: rollback`, and JSON `{baseRevision,targetRevision}`. The current revision must still match; the historical revision must be an ancestor of v2 and pass current schema/locale validation. Only the four managed JSON files can change, and restore is a new non-force commit. No live deployment is configured yet.
