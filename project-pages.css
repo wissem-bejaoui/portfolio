@@ -28,3 +28,5 @@
 .focus-copy p { color:#c6d2cc; margin:.4rem 0 1.25rem; }
 .focus-copy a { display:inline-flex; align-items:center; gap:1rem; min-height:44px; padding:0 1rem; border-radius:8px; font-weight:700; text-decoration:none; }
 .focus-copy a:hover { color:#132016; background:#d8ffaa; }
+
+#preview-cnc .focus-art { aspect-ratio:456/375; max-height:52svh; }
