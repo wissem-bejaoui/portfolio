@@ -5,9 +5,10 @@
   const local=(value,lang)=>typeof value==='string'?value:(value?.[lang]??value?.fr??'');
   const visible=(record,where)=>record.visibility?.[where]!==false;
   const element=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+  const dataUrl=new URL('../data/portfolio.json',document.currentScript.src);
   let dataPromise;
   function load(){
-    if(!dataPromise)dataPromise=fetch('data/portfolio.json').then(r=>{if(!r.ok)throw Error('Portfolio data unavailable');return r.json();}).then(d=>{
+    if(!dataPromise)dataPromise=fetch(dataUrl).then(r=>{if(!r.ok)throw Error('Portfolio data unavailable');return r.json();}).then(d=>{
       if(d.schemaVersion!==1||!d.profile||!['experience','skills','education','projects','additional'].every(k=>Array.isArray(d[k])))throw Error('Invalid portfolio data');
       return d;
     }).catch(e=>{dataPromise=null;throw e;});

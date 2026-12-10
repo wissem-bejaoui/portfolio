@@ -19,7 +19,7 @@
     root.style.colorScheme = current;
     if (!button) return;
     const next = current==='dark'?'light':'dark';
-    const fallback = next==='light'?'Activer le mode clair':'Activer le mode sombre';
+    const fallback = root.lang==='en'?(next==='light'?'Switch to light mode':'Switch to dark mode'):(next==='light'?'Activer le mode clair':'Activer le mode sombre');
     const label = window.PortfolioI18n?.t('theme.'+next,fallback)||fallback;
     button.setAttribute('aria-label',label); button.title=label;
     button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[next]+'</svg>';

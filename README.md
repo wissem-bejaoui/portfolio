@@ -28,3 +28,7 @@ Add the same translation key in all three locale JSON files. Use `data-i18n` on 
 ## Unified Data Core
 
 `data/portfolio.json` is the single editable source for profile, experience, skills, education, languages, projects and additional CV information. Each translated field is an object with `fr`, `en`, and `ar`; records have stable IDs and independent `visibility.website` / `visibility.cv` flags. Experience is stored oldest-first, with display order set in `settings`. `cvDescription` is optional and allows a shorter CV variant. The web project refers to the existing web skill by `skillRef`. UI labels and demo dialogue stay in `locales/`. The original French HTML is a static fallback; on successful data load the shared core renders the live records. No admin publishing service is configured yet.
+
+## Admin workspace (phase 2)
+
+Open `/admin/index.html` on a local HTTP server or the v2 preview. It is a responsive **read-only** workspace using the same theme and data core. Select FR/EN/AR to inspect translated fields; links open the matching website or CV locale. It has no authentication, write API, credentials or publishing capability. Its `noindex` tag is not an access-control mechanism; only already-public content is shown. Do not put secrets or private records in public JSON. Phase 3 will implement the editor; secure server-side authentication and publication are separate phases.
