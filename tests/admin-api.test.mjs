@@ -41,6 +41,7 @@ test('actual RSA Google ID verification, PKCE, signed session and tampering',asy
  const token=h+'.'+body+'.'+sig;
  let exchanges=0;
  const transport=async (target,options)=>{
+  assert.equal(options.redirect,'manual');
   if(target==='https://oauth2.googleapis.com/token'){
    exchanges++;const verifier=options.body.get('code_verifier');
    const challenge=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))).toString('base64url');
@@ -90,6 +91,7 @@ test('publish requires same origin, custom action and valid JSON',async()=>{
 function mockGitHub({changedHead=false}={}){
  const parent='a'.repeat(40),next='b'.repeat(40),other='c'.repeat(40),calls=[];let reads=0;
  const transport=async (url,init)=>{
+  assert.equal(init.redirect,'manual');
   const path=new URL(url).pathname.replace('/repos/wissem-bejaoui/portfolio','');
   calls.push({path,method:init.method,body:init.body?JSON.parse(init.body):null});
   if(path==='/git/ref/heads/v2')return Response.json({object:{sha:changedHead&&++reads>1?other:parent}});
@@ -139,4 +141,22 @@ test('callback diagnostics identify missing flow, state and token exchange witho
  }
  const r=await h(req('/auth/login?error=%3Cscript%3E'),env);
  const html=await r.text();assert.match(html,/AUTH-10/);assert.ok(!html.includes('<script>'));
+});
+
+test('Workers-compatible outbound mode blocks redirects without forwarding credentials',async()=>{
+ const flow=await begin(cfg),state=new URL(flow.location).searchParams.get('state');
+ const request=new Request(cfg.redirect+'?code=test&state='+state,{headers:{Cookie:flow.cookie.split(';')[0]}});
+ let calls=0;
+ await assert.rejects(complete(request,cfg,async (url,options)=>{
+  calls++;assert.equal(url,'https://oauth2.googleapis.com/token');assert.equal(options.redirect,'manual');
+  return new Response(null,{status:307,headers:{Location:'https://unexpected.test/'}});
+ }),e=>e.code==='AUTH-11');
+ assert.equal(calls,1);
+ calls=0;
+ const client=githubClient(env,async (url,options)=>{
+  calls++;assert.equal(options.redirect,'manual');
+  return new Response(null,{status:302,headers:{Location:'https://unexpected.test/'}});
+ });
+ await assert.rejects(client.snapshot(),e=>e.status===502&&e.message==='Unexpected GitHub redirect');
+ assert.equal(calls,1);
 });

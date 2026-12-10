@@ -3,9 +3,10 @@ import {PATHS,validateBundle} from './schema.mjs';
 export const REPO='wissem-bejaoui/portfolio',BRANCH='v2';
 export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details;}}
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
-export function githubClient(env,transport=fetch){
+export function githubClient(env,transport=(...args)=>globalThis.fetch(...args)){
  async function api(path,method='GET',body){
-  const r=await transport('https://api.github.com/repos/'+REPO+path,{method,redirect:'error',headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'portfolio-manager','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const r=await transport('https://api.github.com/repos/'+REPO+path,{method,redirect:'manual',headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'portfolio-manager','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  if(r.status>=300&&r.status<400)throw new ApiError(502,'Unexpected GitHub redirect');
   if(!r.ok)throw new ApiError(r.status===409||r.status===422?409:502,'GitHub request rejected');
   return r.json();
  }

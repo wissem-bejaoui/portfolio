@@ -9,7 +9,8 @@ const messages={
  "AUTH-07": "The Google identity could not be verified.",
  "AUTH-08": "This Google account is not authorized. Select the approved account.",
  "AUTH-09": "The Google signing keys are unavailable. Try again.",
- "AUTH-10": "The secure session could not be created. Try again."
+ "AUTH-10": "The secure session could not be created. Try again.",
+ "AUTH-11": "Google returned an unexpected redirect. The connection was blocked for security."
 };
 export const errorCode=value=>Object.hasOwn(messages,value)?value:'AUTH-10';
 export function loginPage(error=false){

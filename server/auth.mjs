@@ -46,7 +46,7 @@ export function claimsValid(p,c,nonce,t=now()){
 let cache=null;
 async function keys(transport,refresh=false){
  if(!refresh&&cache&&cache.until>Date.now())return cache.keys;
- const r=await transport(jwks,{redirect:'error'});
+ const r=await transport(jwks,{redirect:'manual'});
  if(!r.ok)throw Error('Google keys unavailable');
  const d=await r.json();if(!Array.isArray(d.keys))throw Error('Invalid Google keys');
  cache={keys:d.keys,until:Date.now()+300000};return d.keys;
@@ -73,7 +73,7 @@ async function checkedGoogle(token,c,nonce,transport){
  if(!claimsValid(claims,c,nonce))throw new SignInError(claimsValid(claims,{...c,email:claims.email},nonce)&&claims.email!==c.email?'AUTH-08':'AUTH-07');
  return claims;
 }
-export async function verifyGoogle(token,c,nonce,transport=fetch){
+export async function verifyGoogle(token,c,nonce,transport=(...args)=>globalThis.fetch(...args)){
  try{return await checkedGoogle(token,c,nonce,transport);}catch{return null;}
 }
 export async function begin(c){
@@ -85,7 +85,7 @@ export async function begin(c){
 }
 export const clearFlow=()=>cookie(FLOW,'',0);
 export const clearSession=()=>cookie(SESSION,'',0);
-export async function complete(request,c,transport=fetch){
+export async function complete(request,c,transport=(...args)=>globalThis.fetch(...args)){
  const q=new URL(request.url).searchParams;
  if(q.has('error'))throw new SignInError('AUTH-02');
  const flow=await open(readCookie(request,FLOW),c,'flow');
@@ -93,9 +93,10 @@ export async function complete(request,c,transport=fetch){
  if(q.getAll('state').length!==1||q.getAll('code').length!==1||q.get('state')!==flow.state||!q.get('code'))throw new SignInError('AUTH-03');
  let response;
  try{
-  response=await transport('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:q.get('code'),client_id:c.clientId,client_secret:c.clientSecret,redirect_uri:c.redirect,grant_type:'authorization_code',code_verifier:flow.verifier})});
+  response=await transport('https://oauth2.googleapis.com/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:q.get('code'),client_id:c.clientId,client_secret:c.clientSecret,redirect_uri:c.redirect,grant_type:'authorization_code',code_verifier:flow.verifier})});
  }catch{throw new SignInError('AUTH-06');}
  if(!response.ok){
+  if(response.status>=300&&response.status<400)throw new SignInError('AUTH-11');
   let code;try{code=(await response.json()).error;}catch{}
   throw new SignInError(['invalid_client','unauthorized_client'].includes(code)?'AUTH-04':['invalid_grant','redirect_uri_mismatch','invalid_request'].includes(code)?'AUTH-05':'AUTH-06');
  }
