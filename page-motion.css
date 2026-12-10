@@ -65,3 +65,24 @@ main .timeline-jobs{padding-block:clamp(44px,8vh,86px)}
 @media(prefers-reduced-motion:no-preference){.flow-panel:not([hidden]) .bubble{animation:chat-enter .23s ease-out backwards;animation-delay:calc(var(--seq)*95ms)}@keyframes chat-enter{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}}
 
 #projects>.automation-work{margin-block-start:20px}
+
+/* Interactive booking on the projects page. */
+.flow-live [hidden] { display: none !important; }
+.booking-action {
+  margin-block: .75rem 0;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  font: inherit;
+  font-weight: 650;
+  border: 1px solid #bbf383;
+  border-radius: 8px;
+  background: #bbf383;
+  color: #17261a;
+  cursor: pointer;
+}
+.booking-action[data-stage="done"] { background: transparent; color: #bbf383; }
+.booking-action:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  #flow-booking .chat-outcomes:not([hidden]) li { animation: chat-enter .25s ease-out backwards; }
+  #flow-booking .chat-outcomes:not([hidden]) li:nth-child(2) { animation-delay: .3s; }
+}
