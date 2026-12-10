@@ -1,9 +1,13 @@
-import {config,authenticate} from './auth.mjs';
+import {config,authenticate,begin,complete,clearFlow,clearSession} from './auth.mjs';
+import {loginPage} from './login.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
 import {PATHS} from './schema.mjs';
 const MAX=512000;
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
+const redirect=(location,cookies=[])=>{const headers=new Headers({...security,Location:location});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});};
+const login=(error=false)=>new Response(loginPage(error),{headers:{...security,'Content-Security-Policy':security['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://accounts.google.com"),'Content-Type':'text/html; charset=utf-8'}});
+const publicStyles=new Set(['/core/theme.js','/styles/theme.css','/styles/base.css','/styles/admin.css']);
 async function readBody(request){
  if(!request.body)throw new ApiError(400,'Body required');
  if(Number(request.headers.get('Content-Length'))>MAX)throw new ApiError(413,'Payload too large');
@@ -16,8 +20,27 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
  return async(request,env)=>{
   try{
    let c;try{c=config(env);}catch{return json({error:'Admin service not configured'},503);}
-   if(!await verify(request,c))return json({error:'Authentication required'},401);
    const url=new URL(request.url),path=url.pathname;
+   if(url.origin!==c.origin)return json({error:'Unexpected admin origin'},403);
+   const signedIn=await verify(request,c);
+   if(path==='/auth/login'&&request.method==='GET')return signedIn?redirect('/admin/index.html'):login(url.searchParams.has('error'));
+   if(path==='/auth/start'&&request.method==='POST'){
+    if(request.headers.get('Origin')!==c.origin)return json({error:'Invalid origin'},403);
+    if(signedIn)return redirect('/admin/index.html');
+    const flow=await begin(c);return redirect(flow.location,[flow.cookie]);
+   }
+   if(path==='/auth/callback'&&request.method==='GET'){
+    try{return redirect('/admin/index.html',[await complete(request,c),clearFlow()]);}
+    catch{return redirect('/auth/login?error=1',[clearFlow()]);}
+   }
+   if(path==='/auth/logout'&&request.method==='POST'){
+    if(request.headers.get('Origin')!==c.origin)return json({error:'Invalid origin'},403);
+    return redirect('/auth/login',[clearSession(),clearFlow()]);
+   }
+   if(!signedIn&&!(publicStyles.has(path)&&['GET','HEAD'].includes(request.method))){
+    if(request.method==='GET'&&(path==='/'||path==='/admin/'||path==='/admin/index.html'))return redirect('/auth/login');
+    return json({error:'Authentication required'},401);
+   }
    if(path==='/api/session'&&request.method==='GET')return json({authenticated:true,repository:REPO,branch:BRANCH});
    if(path==='/api/snapshot'&&request.method==='GET')return json(await client(env).snapshot());
    if(path==='/api/history'&&request.method==='GET')return json(await client(env).history());

@@ -270,12 +270,14 @@
   busy=true;content.setAttribute('aria-busy','true');if(data)status();
   try{
    let remote=null;
-   try{remote=await P.connect();connection=remote?'connected':'local';}catch(e){connection='blocked';message=e.message||'Authentication unavailable';}
+   remote=await P.connect();connection=remote?'connected':'local';
+   document.getElementById('manager-signout').hidden=!remote;
    if(remote){original=remote.data;originalCatalogs=remote.catalogs;revision=remote.revision;}
    else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));revision=null;}
    data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;
-  }catch(error){if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
+  }catch(error){connection='blocked';if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
   finally{busy=false;content.setAttribute('aria-busy','false');if(data)navigate();}
  }
+ document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){original=E.clone(data);originalCatalogs=E.clone(catalogs);}});
  load();
 })();

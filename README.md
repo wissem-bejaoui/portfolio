@@ -60,3 +60,7 @@ Local validation (no GitHub Actions): `node --test tests/*.test.mjs`. Use Node.j
 ## Deployment setup
 
 For Windows, use [the guided deployment](server/DEPLOY-WINDOWS.md). Start with `powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Validate`. The default action is validation only; actual Worker deployment and secret changes require separate explicit actions. No Cloudflare account configuration or public Pages branch change has been performed.
+
+## Google sign-in migration
+
+The previous Cloudflare Access setup sections describe retired development phases. The current Worker uses direct Google OIDC and signed sessions, without Zero Trust. Follow [the current Windows setup](server/DEPLOY-WINDOWS.md); only the personal Google account is accepted. Public site and local browser editor are unchanged.

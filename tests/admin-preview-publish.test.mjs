@@ -18,6 +18,7 @@ test('wrong target blocked; static 404 is local',async()=>{
  await assert.rejects(api(async()=>Response.json({authenticated:true,repository:'other/repo',branch:'v2'})).connect());
  assert.equal(await api(async()=>new Response('not found',{status:404})).connect(),null);
  await assert.rejects(api(async()=>Response.json({error:'Unauthorized'},{status:401})).connect(),e=>e.status===401);
+ await assert.rejects(api(async()=>Response.json({error:'Unavailable'},{status:502})).connect(),e=>e.status===502);
 });
 test('publish sends base revision and exact draft, validates response',async()=>{
  let body;const p=api(async(url,options)=>{assert.equal(url,'/api/publish');assert.equal(options.headers['X-Portfolio-Action'],'publish');body=JSON.parse(options.body);return Response.json({revision:next,changed:['locales/fr.json']});});
@@ -33,7 +34,7 @@ test('draft export is an independent copy; preview paths allowlisted',()=>{
  assert.throws(()=>p.previewUrl('../admin','fr',base));assert.throws(()=>p.previewUrl('cv','xx',base));
 });
 test('worker frame policy limited to preview routes and live files stay authenticated',async()=>{
- const env={ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'aud',ADMIN_EMAIL:'a@example.test',GITHUB_TOKEN:'test',ASSETS:{fetch:async()=>new Response('html')}};
+ const env={ADMIN_ORIGIN:'https://test.example',GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only',SESSION_SECRET:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',GITHUB_TOKEN:'test',ASSETS:{fetch:async()=>new Response('html')}};
  const handler=createHandler({verify:async()=>true,client:()=>({readFile:async path=>({path})})});
  for(const [path,expected] of [['/cv.html?preview=1','SAMEORIGIN'],['/cv.html','DENY'],['/admin/index.html?preview=1','DENY']]){
   const r=await handler(new Request('https://test.example'+path),env);assert.equal(r.headers.get('X-Frame-Options'),expected);

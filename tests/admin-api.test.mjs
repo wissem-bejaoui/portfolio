@@ -2,49 +2,77 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
-import {config,claimsValid,authenticate} from '../server/auth.mjs';
+import {config,claimsValid,authenticate,begin,complete,verifyGoogle} from '../server/auth.mjs';
 import {PATHS,validateBundle} from '../server/schema.mjs';
 import {githubClient} from '../server/github.mjs';
 import {createHandler} from '../server/worker.mjs';
 
 const files=Object.fromEntries(await Promise.all(PATHS.map(async p=>[p,JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'))])));
 const copy=x=>JSON.parse(JSON.stringify(x));
-const env={ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'test-aud',ADMIN_EMAIL:'admin@example.com',GITHUB_TOKEN:'test-only'};
+const env={ADMIN_ORIGIN:'https://admin.test',GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only',SESSION_SECRET:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',GITHUB_TOKEN:'test-only'};
 const cfg=config(env);
-const claims={iss:cfg.issuer,aud:[cfg.audience],email:cfg.email,exp:2000,nbf:900};
+const claims={iss:'https://accounts.google.com',aud:cfg.clientId,email:cfg.email,email_verified:true,sub:'12345',nonce:'test',iat:990,exp:2000,nbf:900};
 test('valid canonical content',()=>assert.deepEqual(validateBundle(files,files),[]));
 test('arbitrary path, unknown field, missing locale and null record rejected',()=>{
  for(const modify of [f=>f['server/worker.mjs']={},f=>f[PATHS[0]].profile.secret='x',f=>delete f['locales/ar.json']['nav.index'],f=>f[PATHS[0]].experience=[null]]){
   const f=copy(files);modify(f);assert.ok(validateBundle(f,files).length);
  }
 });
-test('claim checks fail closed',()=>{
- assert.ok(claimsValid(claims,cfg,1000));assert.throws(()=>config({}));
- for(const [k,v] of [['iss','bad'],['aud',['bad']],['email','other@example.com'],['exp',999],['nbf',1001]])assert.equal(claimsValid({...claims,[k]:v},cfg,1000),false);
+test('Google OIDC claims fail closed',()=>{
+ assert.ok(claimsValid(claims,cfg,'test',1000));assert.throws(()=>config({}));
+ for(const [k,v] of [['iss','bad'],['aud','bad'],['email','other@example.com'],['email_verified',false],['nonce','wrong'],['exp',999],['nbf',1001],['iat',1031],['sub','']])assert.equal(claimsValid({...claims,[k]:v},cfg,'test',1000),false);
 });
-test('unsigned or malformed assertion rejected',async()=>{
- assert.equal(await authenticate(new Request('https://admin.test'),cfg),false);
- assert.equal(await authenticate(new Request('https://admin.test',{headers:{'Cf-Access-Jwt-Assertion':'bad'}}),cfg),false);
+test('forged cookie and legacy Access assertion are rejected',async()=>{
+ assert.equal(await authenticate(new Request(cfg.origin),cfg),false);
+ assert.equal(await authenticate(new Request(cfg.origin,{headers:{Cookie:'__Host-portfolio-session=bad','Cf-Access-Jwt-Assertion':'bad'}}),cfg),false);
 });
-test('real RSA signature verification and tamper rejection',async()=>{
- const oldFetch=globalThis.fetch;
+test('actual RSA Google ID verification, PKCE, signed session and tampering',async()=>{
  if(!globalThis.crypto)Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
- const keys=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
- const jwk=await crypto.subtle.exportKey('jwk',keys.publicKey);
- globalThis.fetch=async()=>Response.json({keys:[{...jwk,kid:'test-key',alg:'RS256'}]});
- try{
-  const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
-  const h=encode({alg:'RS256',kid:'test-key'}),p=encode({...claims,exp:Math.floor(Date.now()/1000)+60});
-  const sig=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(h+'.'+p))).toString('base64url');
-  const req=t=>new Request('https://admin.test',{headers:{'Cf-Access-Jwt-Assertion':t}});
-  assert.equal(await authenticate(req(h+'.'+p+'.'+sig),cfg),true);
-  assert.equal(await authenticate(req(h+'.'+encode({...claims,exp:Math.floor(Date.now()/1000)+120})+'.'+sig),cfg),false);
- }finally{globalThis.fetch=oldFetch;}
+ const kp=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',kp.publicKey);
+ const flow=await begin(cfg),url=new URL(flow.location);
+ assert.equal(url.origin,'https://accounts.google.com');assert.equal(url.searchParams.get('scope'),'openid email');
+ assert.equal(url.searchParams.get('code_challenge_method'),'S256');
+ assert.match(flow.cookie,/HttpOnly; Secure; SameSite=Lax/);
+ const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const time=Math.floor(Date.now()/1000),p={...claims,nonce:url.searchParams.get('nonce'),iat:time,exp:time+60,nbf:time-1};
+ const h=encode({alg:'RS256',kid:'test-key'}),body=encode(p);
+ const sig=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',kp.privateKey,new TextEncoder().encode(h+'.'+body))).toString('base64url');
+ const token=h+'.'+body+'.'+sig;
+ let exchanges=0;
+ const transport=async (target,options)=>{
+  if(target==='https://oauth2.googleapis.com/token'){
+   exchanges++;const verifier=options.body.get('code_verifier');
+   const challenge=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))).toString('base64url');
+   assert.equal(challenge,url.searchParams.get('code_challenge'));
+   assert.equal(options.body.get('redirect_uri'),cfg.redirect);
+   return Response.json({id_token:token});
+  }
+  assert.equal(target,'https://www.googleapis.com/oauth2/v3/certs');return Response.json({keys:[{...jwk,kid:'test-key',alg:'RS256'}]});
+ };
+ assert.equal(await verifyGoogle(h+'.'+encode({...p,exp:time+120})+'.'+sig,cfg,p.nonce,transport),null);
+ assert.equal(await verifyGoogle(token,cfg,'wrong',transport),null);
+ const callback=state=>new Request(cfg.redirect+'?code=test&state='+state,{headers:{Cookie:flow.cookie.split(';')[0]}});
+ await assert.rejects(complete(callback('bad'),cfg,transport));assert.equal(exchanges,0);
+ const session=await complete(callback(url.searchParams.get('state')),cfg,transport);assert.equal(exchanges,1);
+ const cookie=session.split(';')[0];assert.match(session,/Max-Age=3600/);
+ assert.equal(await authenticate(new Request(cfg.origin,{headers:{Cookie:cookie}}),cfg),true);
+ const [value,signature]=cookie.split('.');
+ assert.equal(await authenticate(new Request(cfg.origin,{headers:{Cookie:value+'.'+(signature[0]==='A'?'B':'A')+signature.slice(1)}}),cfg),false);
+ assert.equal(await authenticate(new Request(cfg.origin,{headers:{Cookie:cookie}}),{...cfg,secret:Buffer.alloc(32,1).toString('base64url')}),false);
 });
-test('all routes reject anonymous access and missing config',async()=>{
- const h=createHandler({verify:async()=>false,client:()=>{throw Error('must not reach GitHub');}});
- for(const p of ['/','/admin/index.html','/api/session','/api/snapshot','/api/publish'])assert.equal((await h(new Request('https://admin.test'+p),env)).status,401);
- assert.equal((await h(new Request('https://admin.test'),{})).status,503);
+test('anonymous login shell, protected API/assets, same-origin sign-in and logout',async()=>{
+ const h=createHandler({client:()=>{throw Error('must not reach GitHub');}});
+ const req=(path,options)=>new Request(cfg.origin+path,options);
+ for(const p of ['/api/session','/api/snapshot','/api/publish','/data/portfolio.json','/admin/app.js'])assert.equal((await h(req(p),env)).status,401);
+ for(const p of ['/','/admin/index.html']){const r=await h(req(p),env);assert.equal(r.status,303);assert.equal(r.headers.get('Location'),'/auth/login');}
+ const login=await h(req('/auth/login'),env);assert.equal(login.status,200);assert.match(await login.text(),/Continue with Google/);
+ assert.equal((await h(req('/'),{})).status,503);
+ assert.equal((await h(new Request('https://wrong.test/api/session'),env)).status,403);
+ for(const path of ['/auth/start','/auth/logout'])assert.equal((await h(req(path,{method:'POST',headers:{Origin:'https://other.test'}}),env)).status,403);
+ const start=await h(req('/auth/start',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(start.status,303);assert.match(start.headers.get('Location'),/^https:\/\/accounts\.google\.com\//);
+ assert.equal((await h(req('/auth/callback?code=x&state=x'),env)).headers.get('Location'),'/auth/login?error=1');
+ const logout=await h(req('/auth/logout',{method:'POST',headers:{Origin:cfg.origin}}),env);assert.equal(logout.status,303);assert.match(logout.headers.get('Set-Cookie'),/Max-Age=0/);
 });
 test('publish requires same origin, custom action and valid JSON',async()=>{
  let called=0;

@@ -63,7 +63,7 @@ test('CV hides empty sections and uses localized fallback for empty overrides',a
  assert.equal(sections[1].children[1].children.at(-1).textContent,skill.description.en);
 });
 test('Worker CSP blocks inline scripts, only approved preview may be framed',async()=>{
- const env={ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'aud',ADMIN_EMAIL:'a@example.com',GITHUB_TOKEN:'test',ASSETS:{fetch:async()=>new Response('ok')}};
+ const env={ADMIN_ORIGIN:'https://test.example',GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only',SESSION_SECRET:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',GITHUB_TOKEN:'test',ASSETS:{fetch:async()=>new Response('ok')}};
  const handler=createHandler({verify:async()=>true});
  for(const [p,frame] of [['/admin/index.html','DENY'],['/cv.html?preview=1','SAMEORIGIN']]){
   const r=await handler(new Request('https://test.example'+p),env);

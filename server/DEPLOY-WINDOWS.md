@@ -1,56 +1,41 @@
-# Deploy Portfolio Admin on Windows
+# Portfolio Admin — Google login (Windows)
 
-The public portfolio remains separate from the protected Worker. No GitHub Actions workflow is added. The Worker writes **only** the four managed content JSON files on branch v2. Do not change the GitHub Pages source or merge main until the preview is verified. A commit is not proof of a public Pages deployment; check the repository Settings > Pages source separately.
+No Zero Trust, Cloudflare Access, payment card or separate database is needed by this architecture. Keep the existing personal Worker. If any Access policy was enabled for this Worker, remove it only for portfolio-admin. Do not touch Mendflows.
 
-## 1. Local validation
-
-From a clean v2 checkout with Node.js 22+, Python 3.10+ (3.12+ recommended for junction checks), Git and PowerShell:
+## 1. Validate and redeploy
 
 ```powershell
 git switch v2
 git pull --ff-only origin v2
-powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Validate
-```
-
-For the actual Chromium and PDF smoke test, install Playwright in your local Python environment:
-
-```powershell
-python -m pip install playwright
-python -m playwright install chromium
-powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Validate -Browser
-```
-
-## 2. Login and deploy
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Login
 powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Deploy -Browser
 ```
 
-The dedicated OAuth profile is `portfolio`, bound to this checkout. The configuration pins the personal Cloudflare account ID. The deployment and secret commands refuse a missing/wrong profile, mismatched identity or account, and conflicting environment credentials. Login creates or reauthenticates this profile, not the default Mendflows profile. Confirm the exact Worker name only after the account check succeeds. The script stages tracked browser assets only. Save the actual HTTPS workers.dev address from the deployment output. Until configuration is complete, the Worker fails closed.
+The script pins the personal Cloudflare account and profile portfolio; it refuses other accounts. Save the exact HTTPS Worker origin from Wrangler (no trailing slash).
 
-## 3. Protect only portfolio-admin
+## 2. Google Auth Platform
 
-In the Cloudflare dashboard, enable Zero Trust if necessary. Open Workers & Pages > portfolio-admin > Access. Protect this Worker behind Access > All traffic. In Zero Trust > Access > Applications, edit the matching application policy so only wissem.bijaui@gmail.com is allowed; remove broad account/domain or bypass policies. Enable an appropriate identity provider (for example email one-time PIN). Record the application's Audience (AUD) and the Zero Trust team domain (https://TEAM.cloudflareaccess.com). Do not apply protection to all Workers.
+Open https://console.cloud.google.com/auth/overview and select or create a personal Google Cloud project, e.g. Portfolio Admin. Configure Branding with app name Portfolio Manager and your own support email. Audience: External, Testing; add wissem.bijaui@gmail.com as test user. Data Access: openid and email only. Create a Web application OAuth client under Clients. Authorized redirect URI: the exact deployed Worker origin followed by /auth/callback. No JavaScript origin is required by this server redirect flow. Keep the Client ID and Client Secret for the next step. No Drive, Gmail or other API scope is requested. Do not enable billing just for sign-in.
 
-## 4. Configure secrets
+## 3. Worker secrets
 
-Create a fine-grained PAT at https://github.com/settings/personal-access-tokens/new, restricted to wissem-bejaoui/portfolio, Contents read/write, with an expiry. Metadata read is automatic. Do not grant other permissions. GitHub PATs are repository-scoped, not branch-scoped; the Worker enforces v2, not the token itself.
+Create a fine-grained GitHub PAT at https://github.com/settings/personal-access-tokens/new restricted to wissem-bejaoui/portfolio, Contents read/write, expiry. Metadata read is automatic. PAT is repository-scoped; the server restricts publication to v2.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Secrets
 ```
 
-Enter GITHUB_TOKEN, ACCESS_TEAM_DOMAIN, ACCESS_AUD and ADMIN_EMAIL at the respective Wrangler prompts. Never put secret values in a command, JSON, GitHub commit, screenshot or chat. For rotation use `-Action Secrets -Secret GITHUB_TOKEN`. Wrangler secret put deploys the new secret immediately.
+Enter GITHUB_TOKEN, ADMIN_ORIGIN (exact HTTPS origin without trailing slash), GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET when prompted. SESSION_SECRET is generated automatically from 32 random bytes, passed to Wrangler without printing it. Re-running All or -Secret SESSION_SECRET rotates the signing key and invalidates existing sessions. Never send credentials in chat or commit them.
 
-## 5. Live gate
+## 4. Verify
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Verify
 ```
 
-Paste the actual Worker origin at the prompt, not a token. Anonymous checks must be denied or redirected. Then open /admin/index.html with the approved account, check Connected · v2, and verify session, snapshot, all three languages, preview and history. Make one small intentional edit, preview and publish, verify the new GitHub commit, then test restoring the preceding content version. Verify Pages separately. Do not make test writes to main.
+Open the deployed Worker /admin/index.html. It redirects to its Google sign-in page. Login with wissem.bijaui@gmail.com. Verify Connected · v2, preview, small intended publication and rollback. Try an unauthorized Google account and an incognito unauthenticated API request. All protected data and APIs must deny access. Public login page and its shared CSS/theme JS are intentionally accessible.
 
-Anonymous checks alone do not certify Access or production readiness. The script does not create the Access application, generate a PAT, grant permissions, change the Pages branch or execute a test write. The first real deployment and live validation require your account.
+## Security and limits
 
-References: https://developers.cloudflare.com/workers/configuration/cloudflare-access/ and https://developers.cloudflare.com/workers/configuration/secrets/.
+Google authorization code flow uses state, nonce, PKCE S256 and exact redirect URI. The server validates Google RSA signature, audience, issuer, expiry, verified allowlisted email and nonce. Only the configured HTTPS origin is accepted. The server signs a host-only Secure HttpOnly SameSite=Lax session cookie for one hour, no refresh token persisted, no Google token exposed to browser. Logout clears the cookie; a copied session remains usable until expiry unless the signing key is rotated. No database or server-side session revocation list. Existing publication and rollback same-origin checks are retained. The old Cloudflare Access headers are not trusted. No live Google login is verified until you configure your OAuth client.
+
+Google reference: https://developers.google.com/identity/openid-connect/openid-connect

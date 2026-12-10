@@ -8,7 +8,7 @@ import {createHandler} from '../server/worker.mjs';
 const files=Object.fromEntries(await Promise.all(PATHS.map(async p=>[p,JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'))])));
 const previous=JSON.parse(JSON.stringify(files));previous['locales/fr.json']['nav.index']='Accueil ancien';
 const head='a'.repeat(40),old='b'.repeat(40),next='c'.repeat(40);
-const env={ACCESS_TEAM_DOMAIN:'https://test.cloudflareaccess.com',ACCESS_AUD:'aud',ADMIN_EMAIL:'admin@example.com',GITHUB_TOKEN:'test'};
+const env={ADMIN_ORIGIN:'https://test.example',GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only',SESSION_SECRET:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',GITHUB_TOKEN:'test'};
 function mock({status='ahead',moved=false,incompatible=false}={}){
  const calls=[];let heads=0;
  const transport=async(url,options)=>{

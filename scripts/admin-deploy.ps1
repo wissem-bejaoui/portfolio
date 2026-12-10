@@ -4,7 +4,7 @@ param(
     [string]$Action = 'Validate',
     [switch]$Browser,
     [string]$WorkerUrl,
-    [ValidateSet('All','GITHUB_TOKEN','ACCESS_TEAM_DOMAIN','ACCESS_AUD','ADMIN_EMAIL')]
+    [ValidateSet('All','GITHUB_TOKEN','ADMIN_ORIGIN','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','SESSION_SECRET')]
     [string]$Secret = 'All'
 )
 
@@ -80,15 +80,27 @@ try {
             Confirm-Worker
             Invoke-Checked -Command 'python' -Arguments @('scripts/prepare-admin-assets.py')
             Invoke-Wrangler -Arguments @('deploy','--config','wrangler.jsonc','--profile','portfolio')
-            Write-Host 'Worker code deployed. Configure Access and secrets before use; do not assume it is ready.' -ForegroundColor Yellow
+            Write-Host 'Worker code deployed. Configure Google OAuth and secrets before use; do not assume it is ready.' -ForegroundColor Yellow
         }
         'Secrets' {
             Test-Checkout
             Confirm-Worker
-            $names = if ($Secret -eq 'All') { @('GITHUB_TOKEN','ACCESS_TEAM_DOMAIN','ACCESS_AUD','ADMIN_EMAIL') } else { @($Secret) }
+            $names = if ($Secret -eq 'All') { @('GITHUB_TOKEN','ADMIN_ORIGIN','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','SESSION_SECRET') } else { @($Secret) }
             foreach ($name in $names) {
-                Write-Host "Enter $name only at the Wrangler prompt. Do not paste it into a chat or command."
-                Invoke-Wrangler -Arguments @('secret','put',$name,'--config','wrangler.jsonc','--profile','portfolio')
+                if ($name -eq 'SESSION_SECRET') {
+                    Write-Host 'Generating a new random session signing key. Existing sessions will expire.'
+                    $bytes = New-Object byte[] 32
+                    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+                    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+                    $signingKey = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+                    try {
+                        $signingKey | & npx.cmd --yes wrangler@4 secret put SESSION_SECRET --config wrangler.jsonc --profile portfolio
+                        if ($LASTEXITCODE -ne 0) { throw 'Session signing key upload failed.' }
+                    } finally { $signingKey = $null; [Array]::Clear($bytes,0,$bytes.Length) }
+                } else {
+                    Write-Host "Enter $name only at the Wrangler prompt. Do not paste it into a chat or command."
+                    Invoke-Wrangler -Arguments @('secret','put',$name,'--config','wrangler.jsonc','--profile','portfolio')
+                }
             }
             Write-Host 'Secret setup requested successfully. Run Verify and check an authenticated browser session.'
         }

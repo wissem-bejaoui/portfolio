@@ -18,7 +18,7 @@
   return d;
  }
  async function connect(){
-  let s;try{s=await request('session');}catch(e){if(e.status===401||e.status===403||e.status===503)throw e;return null;}
+  let s;try{s=await request('session');}catch(e){if(e.status===404)return null;throw e;}
   if(s.authenticated!==true||s.repository!=='wissem-bejaoui/portfolio'||s.branch!=='v2')throw Error('Unexpected publication target');
   return snapshot(await request('snapshot'));
  }
