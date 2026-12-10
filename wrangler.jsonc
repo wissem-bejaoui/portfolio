@@ -1,5 +1,6 @@
 {
   "name": "portfolio-admin",
+  "account_id": "0cbc0496addc0d0899e96ea36d8e1d25",
   "main": "server/worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,

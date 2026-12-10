@@ -27,11 +27,11 @@ powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Login
 powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action Deploy -Browser
 ```
 
-Check the account shown by Wrangler and confirm the exact Worker name. The script stages tracked browser assets only. Save the actual HTTPS workers.dev address from the deployment output. Until configuration is complete, the Worker fails closed.
+The dedicated OAuth profile is `portfolio`, bound to this checkout. The configuration pins the personal Cloudflare account ID. The deployment and secret commands refuse a missing/wrong profile, mismatched identity or account, and conflicting environment credentials. Login creates or reauthenticates this profile, not the default Mendflows profile. Confirm the exact Worker name only after the account check succeeds. The script stages tracked browser assets only. Save the actual HTTPS workers.dev address from the deployment output. Until configuration is complete, the Worker fails closed.
 
 ## 3. Protect only portfolio-admin
 
-In the Cloudflare dashboard, enable Zero Trust if necessary. Open Workers & Pages > portfolio-admin > Access. Protect this Worker behind Access > All traffic. In Zero Trust > Access > Applications, edit the matching application policy so only your exact email is allowed; remove broad account/domain or bypass policies. Enable an appropriate identity provider (for example email one-time PIN). Record the application's Audience (AUD) and the Zero Trust team domain (https://TEAM.cloudflareaccess.com). Do not apply protection to all Workers.
+In the Cloudflare dashboard, enable Zero Trust if necessary. Open Workers & Pages > portfolio-admin > Access. Protect this Worker behind Access > All traffic. In Zero Trust > Access > Applications, edit the matching application policy so only wissem.bijaui@gmail.com is allowed; remove broad account/domain or bypass policies. Enable an appropriate identity provider (for example email one-time PIN). Record the application's Audience (AUD) and the Zero Trust team domain (https://TEAM.cloudflareaccess.com). Do not apply protection to all Workers.
 
 ## 4. Configure secrets
 

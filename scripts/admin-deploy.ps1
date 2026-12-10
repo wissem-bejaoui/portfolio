@@ -40,14 +40,37 @@ function Invoke-Wrangler {
     param([string[]]$Arguments)
     Invoke-Checked -Command 'npx.cmd' -Arguments (@('--yes','wrangler@4') + $Arguments)
 }
+function Assert-PortfolioAccount {
+    $config = Get-Content -LiteralPath 'wrangler.jsonc' -Raw | ConvertFrom-Json
+    $expected = '0cbc0496addc0d0899e96ea36d8e1d25'
+    if ($config.name -cne 'portfolio-admin' -or $config.account_id -cne $expected) { throw 'Unexpected Worker name or account in wrangler.jsonc.' }
+    if ($env:CLOUDFLARE_API_TOKEN -or $env:CLOUDFLARE_API_KEY -or $env:CF_API_TOKEN -or $env:CF_API_KEY) { throw 'An environment API credential may override the portfolio OAuth profile. Remove it from this shell before continuing.' }
+    foreach ($name in @('CLOUDFLARE_ACCOUNT_ID','CF_ACCOUNT_ID')) {
+        $value = [Environment]::GetEnvironmentVariable($name)
+        if ($value -and $value -cne $expected) { throw "$name targets a different Cloudflare account." }
+    }
+    if ($env:CLOUDFLARE_ENV) { throw 'Clear CLOUDFLARE_ENV before using this dedicated Worker.' }
+    $identity = & npx.cmd --yes wrangler@4 whoami
+    if ($LASTEXITCODE -ne 0) { throw 'Wrangler authentication check failed.' }
+    $identity | Write-Host
+    $identityText = ($identity -join [Environment]::NewLine)
+    if ($identityText -notmatch 'Active profile:\s*portfolio\b' -or $identityText -notmatch 'associated with the email\s+wissem\.bijaui@gmail\.com\b' -or $identityText -notmatch [regex]::Escape($expected)) {
+        throw 'Wrong or unverified Cloudflare profile/account. Activate portfolio and authenticate with the personal account.'
+    }
+    Write-Host 'Personal Cloudflare account verified (portfolio profile).' -ForegroundColor Green
+}
 function Confirm-Worker {
-    Invoke-Wrangler -Arguments @('whoami')
-    if ((Read-Host 'Check the Cloudflare account above. Type portfolio-admin to continue') -cne 'portfolio-admin') { throw 'Cancelled; no deployment or secret change requested.' }
+    Assert-PortfolioAccount
+    if ((Read-Host 'Personal account verified. Type portfolio-admin to continue') -cne 'portfolio-admin') { throw 'Cancelled; no deployment or secret change requested.' }
 }
 try {
     switch ($Action) {
         'Validate' { Test-Portfolio }
-        'Login' { Invoke-Wrangler -Arguments @('login'); Invoke-Wrangler -Arguments @('whoami') }
+        'Login' {
+            Invoke-Wrangler -Arguments @('auth','create','portfolio')
+            Invoke-Wrangler -Arguments @('auth','activate','portfolio',$root)
+            Assert-PortfolioAccount
+        }
         'Deploy' {
             Test-Checkout
             Test-Portfolio
@@ -56,7 +79,7 @@ try {
             }
             Confirm-Worker
             Invoke-Checked -Command 'python' -Arguments @('scripts/prepare-admin-assets.py')
-            Invoke-Wrangler -Arguments @('deploy','--config','wrangler.jsonc')
+            Invoke-Wrangler -Arguments @('deploy','--config','wrangler.jsonc','--profile','portfolio')
             Write-Host 'Worker code deployed. Configure Access and secrets before use; do not assume it is ready.' -ForegroundColor Yellow
         }
         'Secrets' {
@@ -65,7 +88,7 @@ try {
             $names = if ($Secret -eq 'All') { @('GITHUB_TOKEN','ACCESS_TEAM_DOMAIN','ACCESS_AUD','ADMIN_EMAIL') } else { @($Secret) }
             foreach ($name in $names) {
                 Write-Host "Enter $name only at the Wrangler prompt. Do not paste it into a chat or command."
-                Invoke-Wrangler -Arguments @('secret','put',$name,'--config','wrangler.jsonc')
+                Invoke-Wrangler -Arguments @('secret','put',$name,'--config','wrangler.jsonc','--profile','portfolio')
             }
             Write-Host 'Secret setup requested successfully. Run Verify and check an authenticated browser session.'
         }
