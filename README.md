@@ -43,4 +43,8 @@ The Translations section edits the three languages side by side, including canon
 
 ## Secure Admin API (phase 5)
 
-Worker code and deployment instructions: [server/README.md](server/README.md). Authentication is mandatory on all Worker routes. The Worker is not deployed and the editor UI has no write integration yet. The only supported publication target is v2.
+Worker code and deployment instructions: [server/README.md](server/README.md). Authentication is mandatory on all Worker routes. The Worker is not deployed; editor publication is wired in phase 6. The only supported publication target is v2.
+
+## Preview & Publish (phase 6)
+
+Preview opens the actual public page in a same-origin frame using a frozen, validated in-memory draft. Navigate all nine pages, switch languages and desktop/mobile view. Contact/external clicks are disabled; closing the preview discards its snapshot, not the editor changes. Normal visitors never receive draft data. Save & Publish is available only with an authenticated Worker snapshot, valid changes and explicit confirmation; a failed/ambiguous publication retains the draft, disables further writes and requires reload. Export remains available when valid. The server still restricts publication to four files on v2. A commit is not a deployment. Run `node --test tests/admin-preview-publish.test.mjs` for the added regression tests. No live Worker has been deployed.

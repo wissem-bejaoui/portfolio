@@ -19,10 +19,10 @@
   const initial = valid(query) ? query : valid(saved) ? saved : system || 'fr';
   function load(lang) {
     if (!cache.has(lang)) {
-      cache.set(lang, fetch('locales/'+lang+'.json').then(response => {
+      cache.set(lang, (window.PortfolioPreview?.active?Promise.resolve(window.PortfolioPreview.read('locales/'+lang+'.json')):fetch('locales/'+lang+'.json').then(response => {
         if (!response.ok) throw new Error('Locale unavailable: '+lang);
         return response.json();
-      }).catch(error => { cache.delete(lang); throw error; }));
+      })).catch(error => { cache.delete(lang); throw error; }));
     }
     return cache.get(lang);
   }
@@ -34,6 +34,7 @@
       if (!/^(?:index|experience|projects|skills|education|contact|cnc|n8n|cv)\.html(?:[?#]|$)/.test(href)) continue;
       const url = new URL(href,location.href);
       url.searchParams.set('lang',lang);
+      if(window.PortfolioPreview?.active)url.searchParams.set('preview','1');
       link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
     }
   }
@@ -75,7 +76,7 @@
       const [data,records] = await Promise.all([load(lang),window.PortfolioData.load()]);
       if (request!==sequence) return;
       apply(lang,data,records);
-      if (persist) try {localStorage.setItem(key,lang);} catch {}
+      if (persist && !window.PortfolioPreview?.active) try {localStorage.setItem(key,lang);} catch {}
     } catch (error) {
       console.warn('Could not load locale',error);
       if (request===sequence && lang!=='fr' && !Object.keys(dictionary).length) await change('fr',false);

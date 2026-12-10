@@ -8,7 +8,7 @@
   const dataUrl=new URL('../data/portfolio.json',document.currentScript.src);
   let dataPromise;
   function load(){
-    if(!dataPromise)dataPromise=fetch(dataUrl).then(r=>{if(!r.ok)throw Error('Portfolio data unavailable');return r.json();}).then(d=>{
+    if(!dataPromise)dataPromise=(window.PortfolioPreview?.active?Promise.resolve(window.PortfolioPreview.read('data/portfolio.json')):fetch(dataUrl).then(r=>{if(!r.ok)throw Error('Portfolio data unavailable');return r.json();})).then(d=>{
       if(d.schemaVersion!==1||!d.profile||!['experience','skills','education','projects','additional'].every(k=>Array.isArray(d[k])))throw Error('Invalid portfolio data');
       return d;
     }).catch(e=>{dataPromise=null;throw e;});

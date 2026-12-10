@@ -1,5 +1,6 @@
 import {config,authenticate} from './auth.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
+import {PATHS} from './schema.mjs';
 const MAX=512000;
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
@@ -24,12 +25,16 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
     if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return json({error:'JSON required'},415);
     return json(await client(env).publish(await readBody(request)));
    }
+   if(request.method==='GET'&&PATHS.includes(path.slice(1)))return json(await client(env).readFile(path.slice(1)));
    if(path.startsWith('/api/'))return json({error:'Endpoint not found'},404);
    if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed'},405);
    if(path==='/')return new Response(null,{status:302,headers:{...security,Location:'/admin/index.html'}});
    if(!env.ASSETS)return json({error:'Admin assets unavailable'},503);
    const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers);
    for(const [k,v] of Object.entries(security))headers.set(k,v);
+   if(/^\/(?:index|experience|projects|skills|education|contact|cnc|n8n|cv)\.html$/.test(path)&&url.searchParams.get('preview')==='1'){
+    headers.set('X-Frame-Options','SAMEORIGIN');headers.set('Content-Security-Policy',security['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'"));
+   }
    return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
   }catch(e){return e instanceof ApiError?json({error:e.message,...(e.details?{details:e.details}:{})},e.status):json({error:'Service unavailable'},502);}
  };

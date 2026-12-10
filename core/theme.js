@@ -33,7 +33,7 @@
     nav.append(button);render();
     button.addEventListener('click',()=>{
       current=current==='dark'?'light':'dark';
-      saved=current;try{localStorage.setItem(key,current)}catch{}
+      saved=current;if(!window.PortfolioPreview?.active)try{localStorage.setItem(key,current)}catch{}
       render();
     });
   },{once:true});

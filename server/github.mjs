@@ -10,14 +10,16 @@ export function githubClient(env,transport=fetch){
   return r.json();
  }
  async function head(){const d=await api('/git/ref/heads/'+BRANCH);if(!sha(d.object?.sha))throw new ApiError(502,'Invalid GitHub ref');return d.object.sha;}
- async function snapshot(){
-  const revision=await head();
-  const files=Object.fromEntries(await Promise.all(PATHS.map(async path=>{
+ async function readFile(path,revision=BRANCH){
+   if(!PATHS.includes(path))throw new ApiError(404,'Unknown content file');
    const d=await api('/contents/'+path+'?ref='+revision);
    if(d.encoding!=='base64'||typeof d.content!=='string'||d.size>300000)throw new ApiError(502,'Invalid repository content');
    const bytes=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
-   return [path,JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))];
-  })));
+   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ }
+ async function snapshot(){
+  const revision=await head();
+  const files=Object.fromEntries(await Promise.all(PATHS.map(async path=>[path,await readFile(path,revision)])));
   return {revision,files};
  }
  async function publish(body){
@@ -36,5 +38,5 @@ export function githubClient(env,transport=fetch){
   await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
   return {revision:commit.sha,changed};
  }
- return {snapshot,publish};
+ return {snapshot,publish,readFile};
 }

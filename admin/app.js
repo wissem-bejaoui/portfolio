@@ -1,4 +1,4 @@
-/* Local content editor. Publication is deliberately not enabled. */
+/* Draft editing, isolated preview and authenticated publication. */
 (() => {
  'use strict';
  const routes=[
@@ -20,17 +20,39 @@
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const icon=path=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('class','manager-icon');el.setAttribute('aria-hidden','true');el.innerHTML=path;return el;};
  let data,original,catalogs,originalCatalogs,lang='fr',route='overview',filter='all',query='';
- const E=window.PortfolioEditor,T=window.PortfolioTranslations;
+ const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish;
+ let revision=null,busy=false,conflict=false,connection='local',message='';
+ const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
+ const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
+ let previewFiles=null;
+ window.PortfolioDraftPreview={read:caller=>dialog.open&&caller===frame.contentWindow&&previewFiles?E.clone(previewFiles):null};
+ const draftFiles=()=>P.files(E.normalize(data),catalogs);
+ function previewNavigate(){frame.src=P.previewUrl(pageSelect.value,langSelect.value,location.href);}
+ previewButton.addEventListener('click',()=>openPreview(route==='cv'?'cv':'index'));
+ function openPreview(page){if(!data||busy||errors().length)return;previewFiles=draftFiles();pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
+ pageSelect.addEventListener('change',previewNavigate);langSelect.addEventListener('change',previewNavigate);
+ sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
+ document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{previewFiles=null;frame.src='about:blank';});
+ reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){message='';load();}});
+ publishButton.addEventListener('click',async()=>{
+  if(!revision||busy||conflict||!dirty()||errors().length)return;
+  if(!confirm('Publish validated changes to GitHub branch v2?'))return;
+  const submitted=draftFiles();busy=true;message='Publishing…';status();
+  try{const result=await P.publish(revision,submitted);revision=result.revision;original=E.clone(submitted['data/portfolio.json']);originalCatalogs=Object.fromEntries(T.langs.map(l=>[l,E.clone(submitted['locales/'+l+'.json'])]));data=E.clone(original);catalogs=E.clone(originalCatalogs);message=result.changed.length?'Committed to v2 · '+revision.slice(0,7)+' · Site deployment may take time.':'No content changes to publish.';}
+  catch(e){conflict=true;message=(e.status===409?'Conflict: GitHub changed. ':e.status===401||e.status===403?'Session expired. ':'Publication not confirmed. ')+(e.message||'Request failed')+' Export your changes before reloading.';if(e.details?.length)message+=' '+e.details.slice(0,3).join('; ');}
+  finally{busy=false;render();}
+ });
  const translationFilters={scope:'all',group:'all',status:'all',query:''};
  const notice=document.querySelector('.manager-notice');
  const exportButton=document.getElementById('export-data'),resetButton=document.getElementById('reset-data');
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
  const errors=()=>[...E.validate(data),...T.validateCatalogs(catalogs,originalCatalogs)];
- function status(){if(!data)return;const issues=errors();notice.textContent=(dirty()?'Local changes · ':'Local editor · ')+(issues.length?issues.length+' validation issue(s). ':'Ready to export. ')+'Not published.';exportButton.disabled=!!issues.length;resetButton.disabled=!dirty();}
- function changed(){status();}
+ function status(){if(!data)return;const issues=errors();notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ function changed(){if(!conflict)message='';status();}
  window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
  exportButton.addEventListener('click',()=>{const next=E.normalize(data);const issues=[...E.validate(next),...T.validateCatalogs(catalogs,originalCatalogs)];if(issues.length){alert(issues.join('\n'));return;}const bundle={schemaVersion:1,files:{'data/portfolio.json':next,...Object.fromEntries(T.langs.map(l=>['locales/'+l+'.json',catalogs[l]]))}};const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download='portfolio-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='Change bundle exported (data + FR/EN/AR). Nothing has been published.';});
- resetButton.addEventListener('click',()=>{if(dirty()&&confirm('Discard all local changes?')){data=E.clone(original);catalogs=E.clone(originalCatalogs);render();}});
+ resetButton.addEventListener('click',()=>{if(dirty()&&confirm('Discard all local changes?')){data=E.clone(original);catalogs=E.clone(originalCatalogs);if(!conflict)message='';render();}});
  try {const saved=localStorage.getItem('portfolio-language');if(['fr','en','ar'].includes(saved))lang=saved;}catch{}
  const fromUrl=new URLSearchParams(location.search).get('lang');
  if(['fr','en','ar'].includes(fromUrl))lang=fromUrl;
@@ -96,7 +118,7 @@
   }
   const grid=make('div','manager-overview-grid'),p=panel('Profile'),q=panel('Publishing');
   p.append(fieldList(data.profile,['summary','headline','intro','mobility','phoneDisplay','phone','email']));
-  q.append(make('p','','Changes are made in memory. Export a validated change bundle to keep them. Authentication and direct publication are not connected.'));
+  q.append(make('p','','Preview your draft locally, then publish from an authenticated Worker session or export a change bundle.'));
   const link=make('a','manager-link','Review CV ↗');link.href='../cv.html?lang='+lang;q.append(link);
   grid.append(p,q);content.append(metrics,grid);
  }
@@ -159,8 +181,8 @@
   rebuildGroups();bar.append(search,scope,group,state,count);p.append(stats,bar,list);content.append(p);refreshStats();draw();
  }
  function cv(){
-  const p=panel('CV content');p.append(make('p','manager-muted','Local CV visibility is reflected below. The external CV link still shows published content.'));
-  const a=make('a','manager-link','Open published CV ↗');a.href='../cv.html?lang='+lang;p.append(a);
+  const p=panel('CV content');p.append(make('p','manager-muted','Local CV visibility is reflected below. Preview the draft or open the current committed CV.'));
+  const a=make('a','manager-link','Open published CV ↗');a.href='../cv.html?lang='+lang;p.append(a,action('Preview draft CV',()=>openPreview('cv')));
   for(const k of collections){const records=data[k].filter(r=>show(r,'cv'));p.append(make('h3','',routes.find(r=>r[0]===k)[1]+' · '+records.length));for(const r of records)p.append(row(r,k));}content.append(p);
  }
  function render(){
@@ -176,7 +198,7 @@
   else if(route==='languages'){const p=panel('Language proficiency');p.append(editFields(data.languages,['summary']),visibilityEditor(data.languages,'languages'));content.append(p);}
   else if(route==='cv')cv();
   else if(route==='translations')translations();
-  else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Local changes only. Export bundle is available; no server, token or GitHub write connection is configured.'));content.append(p,q);}
+  else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));content.append(p,q);}
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
@@ -186,10 +208,16 @@
  window.addEventListener('hashchange',navigate);
  navigate();
  async function load(){
-  content.setAttribute('aria-busy','true');
-  try{const [records,...loaded]=await Promise.all([window.PortfolioData.load(),...T.langs.map(l=>fetch('../locales/'+l+'.json').then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));data=E.clone(original);catalogs=E.clone(originalCatalogs);navigate();}
-  catch(error){content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check that you are serving the repository over HTTP and the data file is available.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}
-  finally{content.setAttribute('aria-busy','false');}
+  if(busy)return;
+  busy=true;content.setAttribute('aria-busy','true');if(data)status();
+  try{
+   let remote=null;
+   try{remote=await P.connect();connection=remote?'connected':'local';}catch(e){connection='blocked';message=e.message||'Authentication unavailable';}
+   if(remote){original=remote.data;originalCatalogs=remote.catalogs;revision=remote.revision;}
+   else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));revision=null;}
+   data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;
+  }catch(error){if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
+  finally{busy=false;content.setAttribute('aria-busy','false');if(data)navigate();}
  }
  load();
 })();

@@ -12,6 +12,7 @@
 <script defer src="../core/data.js"></script>
 <script defer src="editor.js"></script>
 <script defer src="translations.js"></script>
+<script defer src="publish.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -37,10 +38,15 @@
     <button type="button" data-lang="ar" aria-pressed="false">AR</button>
    </div>
   </div>
-  <div class="manager-notice" role="status">Local editor · Changes are not published.</div>
-  <div class="manager-edit-actions manager-global-actions"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="primary" id="export-data" disabled>Export changes</button></div>
+  <div class="manager-notice" role="status">Loading workspace…</div>
+  <div class="manager-edit-actions manager-global-actions"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="manager-button" id="reload-data" disabled>Reload</button><button type="button" class="manager-button" id="export-data" disabled>Export changes</button><button type="button" class="manager-button" id="preview-data" disabled>Preview</button><button type="button" class="primary" id="publish-data" disabled>Save &amp; Publish</button></div>
   <div class="manager-content" id="manager-content" aria-live="polite" aria-busy="true"><p>Loading portfolio…</p></div>
  </main>
 </div>
+<dialog id="preview-dialog" class="manager-preview">
+ <div class="manager-preview-toolbar"><strong>Draft preview</strong><label class="sr" for="preview-page">Page</label><select id="preview-page" class="manager-select"><option value="index">Home</option><option value="experience">Experience</option><option value="skills">Skills</option><option value="education">Education</option><option value="projects">Projects</option><option value="cnc">CNC</option><option value="n8n">n8n</option><option value="contact">Contact</option><option value="cv">CV</option></select><label class="sr" for="preview-language">Language</label><select id="preview-language" class="manager-select"><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select><label class="sr" for="preview-size">Viewport</label><select id="preview-size" class="manager-select"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select><button type="button" id="close-preview" class="manager-button">Close</button></div>
+ <p class="manager-muted manager-preview-note">Unpublished snapshot · External links disabled</p>
+ <iframe id="preview-frame" title="Unpublished portfolio preview" src="about:blank" data-size="desktop"></iframe>
+</dialog>
 </body>
 </html>
