@@ -1,5 +1,5 @@
 (() => {
-  const stops = [...document.querySelectorAll('.hero h1,#atelier .section-title,#atelier .row,#projects h2,#competences h2,.training h2:first-of-type,footer h2')];
+  let stops = [...document.querySelectorAll('.hero h1,#atelier .section-title,#atelier .row,#projects h2,#competences h2,.training h2:first-of-type,footer h2')];
   if (!stops.length) return;
   const track = document.createElement('div');
   track.className='page-thread';
@@ -9,7 +9,7 @@
   const head=document.createElement('i');
   head.className='thread-head';
   track.append(ink,head);
-  const dots=stops.map(stop=>{
+  let dots=stops.map(stop=>{
     const dot=document.createElement('i');
     dot.className=stop.matches('.row')?'knot job-knot':'knot';track.append(dot);return dot;
   });
@@ -69,7 +69,12 @@
   function measure(){dirty=true;schedule()}
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',measure);
-  document.addEventListener('portfolio:languagechange',measure);
+  document.addEventListener('portfolio:languagechange',()=>{
+    stops=[...document.querySelectorAll('#atelier .section-title,#atelier .row')];
+    dots.forEach(dot=>dot.remove());
+    dots=stops.map(stop=>{const dot=document.createElement('i');dot.className=stop.matches('.row')?'knot job-knot':'knot';track.append(dot);return dot;});
+    measure();
+  });
   addEventListener('load',measure);
   if('ResizeObserver' in window)new ResizeObserver(measure).observe(document.querySelector('main'));
   reduced.addEventListener('change',measure);

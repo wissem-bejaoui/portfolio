@@ -24,3 +24,7 @@ Add the same translation key in all three locale JSON files. Use `data-i18n` on 
 ## CV
 
 `cv.html` uses the same translation catalog and experience keys as the portfolio. The former two static CV PDFs are retired. Visitors view the CV in their selected language and can print or save it as PDF using the browser. The print stylesheet uses A4 and a light, text-based layout regardless of the site theme.
+
+## Unified Data Core
+
+`data/portfolio.json` is the single editable source for profile, experience, skills, education, languages, projects and additional CV information. Each translated field is an object with `fr`, `en`, and `ar`; records have stable IDs and independent `visibility.website` / `visibility.cv` flags. Experience is stored oldest-first, with display order set in `settings`. `cvDescription` is optional and allows a shorter CV variant. The web project refers to the existing web skill by `skillRef`. UI labels and demo dialogue stay in `locales/`. The original French HTML is a static fallback; on successful data load the shared core renders the live records. No admin publishing service is configured yet.

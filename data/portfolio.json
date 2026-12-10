@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "firstName": {
+      "fr": "Wissem",
+      "en": "Wissem",
+      "ar": "وسام"
+    },
+    "lastName": {
+      "fr": "Bejaoui",
+      "en": "Bejaoui",
+      "ar": "البجاوي"
+    },
+    "role": {
+      "fr": "Technicien en maintenance informatique et réparation GSM",
+      "en": "Computer and mobile repair technician",
+      "ar": "تقني صيانة الحواسيب وإصلاح الهواتف"
+    },
+    "location": {
+      "fr": "Tunis, Tunisie",
+      "en": "Tunis, Tunisia",
+      "ar": "تونس، تونس"
+    },
+    "headline": {
+      "fr": "Tunis · Mobilité internationale",
+      "en": "Tunis · Open to relocation",
+      "ar": "تونس · مستعدّ للعمل في الخارج"
+    },
+    "intro": {
+      "fr": "Expérience en atelier en Tunisie et en Libye.",
+      "en": "Workshop experience in Tunisia and Libya.",
+      "ar": "خبرة في صيانة الأجهزة في تونس وليبيا."
+    },
+    "summary": {
+      "fr": "Technicien titulaire d’un BTP en maintenance micro-informatique, avec cinq ans d’expérience en réparation GSM, maintenance informatique et SAV. Diagnostic électronique, microsoudure, dépannage matériel et logiciel, vente et assistance aux utilisateurs.",
+      "en": "Vocationally qualified computer maintenance technician (BTP), with five years of experience in mobile repair, IT maintenance and after-sales service. Electronic diagnostics, microsoldering, hardware and software troubleshooting, sales and user support.",
+      "ar": "تقني حاصل على مؤهل مهني (BTP) في صيانة الحواسيب، مع خمس سنوات من الخبرة في إصلاح الهواتف وصيانة الحواسيب وخدمة ما بعد البيع. تشخيص إلكتروني، لحام دقيق، إصلاح الأعطال المادية والبرمجية، بيع ومساعدة المستخدمين."
+    },
+    "mobility": {
+      "fr": "Basé en Tunisie · Mobilité internationale · France : autorisation de travail à obtenir",
+      "en": "Based in Tunisia · Open to international relocation · France: work authorization required",
+      "ar": "مقيم في تونس · مستعد للعمل في الخارج · فرنسا: يلزم الحصول على تصريح عمل"
+    },
+    "email": "wissem.bijaui@gmail.com",
+    "phone": "+21620212658",
+    "phoneDisplay": "+216 20 212 658"
+  },
+  "experience": [
+    {
+      "id": "huawei",
+      "title": {
+        "fr": "Technicien SAV informatique",
+        "en": "After-sales service technician",
+        "ar": "تقني خدمة ما بعد البيع"
+      },
+      "period": {
+        "fr": "Étés 2017 et 2018",
+        "en": "Summers 2017 and 2018",
+        "ar": "صيفَا 2017 و2018 "
+      },
+      "company": {
+        "fr": "Huawei · Tunis",
+        "en": "Huawei · Tunis",
+        "ar": "هواوي · تونس"
+      },
+      "description": {
+        "fr": "Réparation de smartphones et de modems, service après-vente et recyclage de modems.",
+        "en": "Smartphone and modem repairs, after-sales support and modem recycling.",
+        "ar": "إصلاح الهواتف وأجهزة المودم وخدمة ما بعد البيع وإعادة تدوير أجهزة المودم."
+      },
+      "cvDescription": {
+        "fr": "Réparation de smartphones et modems, SAV et recyclage de modems.",
+        "en": "Smartphone and modem repairs, after-sales service and modem recycling.",
+        "ar": "إصلاح الهواتف وأجهزة المودم وخدمة ما بعد البيع وإعادة تدوير أجهزة المودم."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "distri",
+      "title": {
+        "fr": "Technicien de maintenance informatique et GSM",
+        "en": "Computer and mobile maintenance technician",
+        "ar": "تقني صيانة الحواسيب والهواتف"
+      },
+      "period": {
+        "fr": "Nov. 2018 – déc. 2020",
+        "en": "Nov 2018 – Dec 2020",
+        "ar": "نوفمبر 2018 – ديسمبر 2020 "
+      },
+      "company": {
+        "fr": "DISTRI-INFO · Ariana",
+        "en": "DISTRI-INFO · Ariana",
+        "ar": "DISTRI-INFO · أريانة"
+      },
+      "description": {
+        "fr": "Installation et configuration des systèmes, dépannage et maintenance préventive.",
+        "en": "System installation, configuration, troubleshooting and preventive maintenance.",
+        "ar": "تثبيت الأنظمة وتهيئتها وتشخيص الأعطال وإجراء الصيانة الوقائية."
+      },
+      "cvDescription": {
+        "fr": "Dépannage, installation et configuration des systèmes, mises à jour, maintenance préventive et assistance.",
+        "en": "Troubleshooting, system installation and configuration, updates, preventive maintenance and support.",
+        "ar": "إصلاح الأعطال وتثبيت الأنظمة وتهيئتها وتحديثها، والصيانة الوقائية والدعم."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "flash",
+      "title": {
+        "fr": "Technico-commercial",
+        "en": "Technical sales and repair specialist",
+        "ar": "تقني مبيعات وإصلاح"
+      },
+      "period": {
+        "fr": "Janv. 2021 – nov. 2023",
+        "en": "Jan 2021 – Nov 2023",
+        "ar": "جانفي 2021 – نوفمبر 2023 "
+      },
+      "company": {
+        "fr": "Flash Phone · Ariana",
+        "en": "Flash Phone · Ariana",
+        "ar": "Flash Phone · أريانة"
+      },
+      "description": {
+        "fr": "Maintenance, réparation, vente et assistance aux utilisateurs.",
+        "en": "Maintenance, repairs, sales and user support.",
+        "ar": "صيانة الأجهزة وإصلاحها وبيعها ومساعدة المستخدمين."
+      },
+      "cvDescription": {
+        "fr": "Maintenance et réparation, assistance aux utilisateurs, vente et SAV.",
+        "en": "Maintenance and repair, user support, sales and after-sales service.",
+        "ar": "الصيانة والإصلاح ومساعدة المستخدمين والبيع وخدمة ما بعد البيع."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "libya",
+      "title": {
+        "fr": "Représentant technico-commercial",
+        "en": "Technical sales representative",
+        "ar": "ممثل مبيعات تقني"
+      },
+      "period": {
+        "fr": "Déc. 2023 – fév. 2024",
+        "en": "Dec 2023 – Feb 2024",
+        "ar": "ديسمبر 2023 – فيفري 2024 "
+      },
+      "company": {
+        "fr": "Computer Store Libya",
+        "en": "Computer Store Libya",
+        "ar": "Computer Store Libya"
+      },
+      "description": {
+        "fr": "De décembre 2023 à février 2024, j’ai travaillé comme représentant technico-commercial en Libye. Je vendais du matériel informatique, assurais le service après-vente et fournissais une assistance en ligne en télécommunications.",
+        "en": "From December 2023 to February 2024, I worked in Libya as a technical sales representative. I sold computer hardware, handled after-sales service and provided online telecommunications support.",
+        "ar": "عملت في ليبيا في بيع معدات الحاسوب وخدمة ما بعد البيع، وقدّمت دعمًا عن بُعد في مجال الاتصالات."
+      },
+      "cvDescription": {
+        "fr": "Vente de matériel informatique, SAV et support télécommunications en ligne.",
+        "en": "Computer hardware sales, after-sales service and online telecommunications support.",
+        "ar": "بيع معدات الحاسوب وخدمة ما بعد البيع والدعم عن بُعد في مجال الاتصالات."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "indep",
+      "title": {
+        "fr": "Technicien informatique et GSM indépendant",
+        "en": "Independent computer and mobile repair technician",
+        "ar": "تقني مستقلّ لصيانة الحواسيب والهواتف"
+      },
+      "period": {
+        "fr": "Activité actuelle",
+        "en": "Current role",
+        "ar": "حاليًا "
+      },
+      "company": {
+        "fr": "Tunisie",
+        "en": "Tunisia",
+        "ar": "تونس"
+      },
+      "description": {
+        "fr": "Diagnostic, réparation et support technique sur matériel informatique et mobile.",
+        "en": "Diagnostics, repairs and technical support for computers and mobile devices.",
+        "ar": "تشخيص أعطال الحواسيب والهواتف وإصلاحها وتقديم الدعم التقني."
+      },
+      "cvDescription": {
+        "fr": "Diagnostic, maintenance, réparation de matériel informatique et mobile, support technique.",
+        "en": "Diagnostics, maintenance, computer and mobile device repair, technical support.",
+        "ar": "تشخيص وصيانة وإصلاح الحواسيب والهواتف وتقديم الدعم التقني."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "mobile",
+      "title": {
+        "fr": "Réparation mobile",
+        "en": "Mobile repair",
+        "ar": "إصلاح الهواتف"
+      },
+      "description": {
+        "fr": "Remplacement d’écrans, de batteries et de connecteurs sur iPhone, Android et tablettes. Diagnostic logiciel et restauration du firmware.",
+        "en": "Screen, battery and connector replacement for iPhones, Android phones and tablets. Software diagnostics and firmware restoration.",
+        "ar": "تبديل الشاشات والبطاريات والموصلات في هواتف آيفون وأندرويد والأجهزة اللوحية. تشخيص الأعطال البرمجية واستعادة البرمجيات الثابتة."
+      },
+      "cvDescription": {
+        "fr": "iPhone, Android et tablettes ; écrans, batteries, connecteurs, vitres arrière et châssis ; flash, firmware et diagnostic logiciel.",
+        "en": "iPhones, Android phones and tablets; screens, batteries, connectors, back glass and housings; flashing, firmware and software diagnostics.",
+        "ar": "آيفون وأندرويد والأجهزة اللوحية؛ الشاشات والبطاريات والموصلات والزجاج الخلفي والهياكل؛ تفليش الأجهزة والبرمجيات الثابتة وتشخيص الأعطال البرمجية."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "electronics",
+      "title": {
+        "fr": "Microsoudure",
+        "en": "Microsoldering",
+        "ar": "اللحام الدقيق"
+      },
+      "description": {
+        "fr": "Diagnostic après dégât liquide, remplacement de circuits intégrés et interventions sur composants CPU, NAND et BGA.",
+        "en": "Liquid damage diagnostics, IC replacement and work on CPU, NAND and BGA components.",
+        "ar": "تشخيص أضرار السوائل وتبديل الدوائر المتكاملة والعمل على مكوّنات CPU وNAND وBGA."
+      },
+      "cvDescription": {
+        "fr": "Diagnostic de cartes mères, dégâts liquides, remplacement IC, interventions CPU, NAND et BGA ; réparation de cartes mères PC.",
+        "en": "Motherboard diagnostics, liquid damage, IC replacement, CPU, NAND and BGA work; PC motherboard repair.",
+        "ar": "تشخيص اللوحات الأم وأضرار السوائل، تبديل الدوائر المتكاملة، العمل على CPU وNAND وBGA وإصلاح اللوحات الأم للحواسيب."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "computer",
+      "title": {
+        "fr": "Maintenance informatique",
+        "en": "Computer maintenance",
+        "ar": "صيانة الحواسيب"
+      },
+      "description": {
+        "fr": "Dépannage de PC fixes et portables, installation de Windows, macOS et Linux, assistance réseau LAN et Wi-Fi.",
+        "en": "Desktop and laptop troubleshooting, Windows, macOS and Linux installation, and LAN and Wi-Fi support.",
+        "ar": "تشخيص أعطال الحواسيب المكتبية والمحمولة وتثبيت Windows وmacOS وLinux ودعم الشبكات المحلية واللاسلكية."
+      },
+      "cvDescription": {
+        "fr": "PC fixes et portables, montage, diagnostic matériel, installation et dépannage Windows, macOS et Linux, LAN/Wi-Fi, helpdesk et maintenance préventive.",
+        "en": "Desktop and laptop computers, assembly, hardware diagnostics, Windows, macOS and Linux installation and troubleshooting, LAN/Wi-Fi, helpdesk and preventive maintenance.",
+        "ar": "الحواسيب المكتبية والمحمولة، التركيب والتشخيص المادي، تثبيت وإصلاح Windows وmacOS وLinux، الشبكات LAN وWi-Fi، الدعم الفني والصيانة الوقائية."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "web",
+      "title": {
+        "fr": "Création de sites web",
+        "en": "Website creation",
+        "ar": "إنشاء المواقع"
+      },
+      "description": {
+        "fr": "Sites adaptés au mobile et multilingues, avec interface arabe de droite à gauche. Ce portfolio en est un exemple.",
+        "en": "Mobile-friendly, multilingual sites with right-to-left Arabic layouts. This portfolio is one example.",
+        "ar": "مواقع متوافقة مع الهاتف ومتعدّدة اللغات، تدعم العربية من اليمين إلى اليسار. هذا الموقع مثال على ذلك."
+      },
+      "cvDescription": {
+        "fr": "Sites web responsive, multilingues et avec prise en charge RTL de l’arabe.",
+        "en": "Responsive multilingual websites with right-to-left Arabic support.",
+        "ar": "مواقع ويب متجاوبة ومتعددة اللغات تدعم العربية من اليمين إلى اليسار."
+      },
+      "visibility": {
+        "website": true,
+        "cv": false
+      }
+    },
+    {
+      "id": "customer",
+      "title": {
+        "fr": "Relation client",
+        "en": "Customer service",
+        "ar": "خدمة الحرفاء"
+      },
+      "description": {
+        "fr": "Vente technique, service après-vente, pose de films de protection et veille technique.",
+        "en": "Technical sales, after-sales service, screen protector application and keeping up with technical developments.",
+        "ar": "البيع التقني وخدمة ما بعد البيع وتركيب واقيات الشاشة ومتابعة المستجدات التقنية."
+      },
+      "cvDescription": null,
+      "visibility": {
+        "website": false,
+        "cv": true
+      }
+    }
+  ],
+  "education": [
+    {
+      "id": "btp",
+      "title": {
+        "fr": "BTP en maintenance micro-informatique",
+        "en": "Vocational diploma (BTP) in computer maintenance",
+        "ar": "مؤهّل تقني مهني (BTP) في صيانة الحواسيب"
+      },
+      "description": {
+        "fr": "Centre militaire de formation professionnelle, El Omrane, Tunis · 2016–2018",
+        "en": "Military Vocational Training Centre, El Omrane, Tunis · 2016–2018",
+        "ar": "المركز العسكري للتكوين المهني، العمران، تونس · 2016–2018"
+      },
+      "cvDescription": {
+        "fr": "Centre militaire de formation professionnelle, El Omrane, Tunis · Sept. 2016 – sept. 2018. Diplôme professionnel tunisien, sans équivalence française revendiquée.",
+        "en": "Military Vocational Training Centre, El Omrane, Tunis · Sep 2016 – Sep 2018. Tunisian vocational diploma; no French equivalence claimed.",
+        "ar": "المركز العسكري للتكوين المهني، العمران، تونس · سبتمبر 2016 – سبتمبر 2018. شهادة مهنية تونسية دون ادعاء معادلة فرنسية."
+      },
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    }
+  ],
+  "languages": {
+    "summary": {
+      "fr": "Arabe · Français et anglais de niveau intermédiaire.",
+      "en": "Arabic · Intermediate French and English.",
+      "ar": "العربية · مستوى متوسط في الفرنسية والإنجليزية."
+    },
+    "visibility": {
+      "website": true,
+      "cv": true
+    }
+  },
+  "projects": [
+    {
+      "id": "cnc",
+      "shortName": {
+        "fr": "CNC",
+        "en": "CNC",
+        "ar": "CNC"
+      },
+      "title": {
+        "fr": "Graveuse CNC pour circuits imprimés",
+        "en": "CNC engraver for printed circuit boards",
+        "ar": "ماكينة CNC لنقش الدوائر المطبوعة"
+      },
+      "subtitle": {
+        "fr": "Projet de fin d’études",
+        "en": "Final-year project",
+        "ar": "مشروع ختم الدراسة"
+      },
+      "description": {
+        "fr": "J’ai conçu et construit moi-même cette graveuse pour mon projet de fin d’études. J’ai réalisé le montage mécanique et le câblage, programmé la carte de commande et conçu les circuits imprimés.",
+        "en": "I designed and built this engraver independently for my final-year project. I assembled the mechanics, wired the electronics, programmed the controller and designed the printed circuit boards.",
+        "ar": "صمّمتُ وبنيتُ الماكينة بنفسي ضمن مشروع ختم دراستي. أنجزتُ التركيب الميكانيكي والتوصيلات الكهربائية، وبرمجتُ لوحة التحكّم وصمّمتُ الدوائر المطبوعة."
+      },
+      "cvDescription": {
+        "fr": "Construction autonome d’une graveuse CNC pour circuits imprimés : montage mécanique, câblage électrique, programmation de la carte de commande et conception des PCB.",
+        "en": "Independently built a CNC PCB engraver: mechanical assembly, electrical wiring, controller programming and PCB design.",
+        "ar": "بناء ماكينة CNC لنقش الدوائر المطبوعة بشكل مستقل: التركيب الميكانيكي والتوصيلات الكهربائية وبرمجة لوحة التحكم وتصميم الدوائر."
+      },
+      "cvTitle": {
+        "fr": "Projet de fin d’études",
+        "en": "Final-year project",
+        "ar": "مشروع ختم الدراسة"
+      },
+      "image": "assets/animations/cnc-engraver.svg",
+      "page": "cnc.html",
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "n8n",
+      "shortName": {
+        "fr": "n8n",
+        "en": "n8n",
+        "ar": "n8n"
+      },
+      "title": {
+        "fr": "Automatisation avec n8n",
+        "en": "Workflow automation with n8n",
+        "ar": "أتمتة المهام باستخدام n8n"
+      },
+      "subtitle": {
+        "fr": "Automatisation du service client",
+        "en": "Customer service automation",
+        "ar": "أتمتة خدمة الحرفاء"
+      },
+      "description": {
+        "fr": "J’ai relié Messenger, Instagram et WhatsApp à un assistant qui suit les règles de réponse que j’ai définies.",
+        "en": "I connected Messenger, Instagram and WhatsApp to an assistant that follows my response rules.",
+        "ar": "ربطتُ رسائل فيسبوك وإنستغرام وواتساب بمساعد يردّ وفق القواعد التي حدّدتها."
+      },
+      "cvDescription": {
+        "fr": "Assistant client multicanal avec règles IA, relais Telegram, rendez-vous et Google Calendar ; e-mails, Google Sheets, publication vidéo programmée depuis Drive et bot Discord.",
+        "en": "Multichannel customer assistant with AI response rules, Telegram handoff, appointments and Google Calendar; email, Google Sheets, scheduled video publishing from Drive and Discord bot.",
+        "ar": "مساعد حرفاء متعدد القنوات بقواعد ذكاء اصطناعي وتحويل عبر Telegram وحجز مواعيد مع Google Calendar؛ البريد الإلكتروني وGoogle Sheets ونشر الفيديوهات المجدول من Drive وبوت Discord."
+      },
+      "cvTitle": null,
+      "image": "assets/animations/n8n-workflow.svg",
+      "page": "n8n.html",
+      "visibility": {
+        "website": true,
+        "cv": true
+      }
+    },
+    {
+      "id": "web",
+      "shortName": {
+        "fr": "Web",
+        "en": "Web",
+        "ar": "Web"
+      },
+      "subtitle": {
+        "fr": "",
+        "en": "",
+        "ar": ""
+      },
+      "cvTitle": null,
+      "image": "",
+      "page": "",
+      "visibility": {
+        "website": false,
+        "cv": true
+      },
+      "skillRef": "web"
+    }
+  ],
+  "additional": [
+    {
+      "id": "tools",
+      "title": {
+        "fr": "Autres compétences",
+        "en": "Additional skills",
+        "ar": "مهارات إضافية"
+      },
+      "description": {
+        "fr": "Arduino, STM32, Raspberry Pi, Fritzing, Proteus, Microsoft Office ; notions de développement logiciel.",
+        "en": "Arduino, STM32, Raspberry Pi, Fritzing, Proteus, Microsoft Office; basic software development knowledge.",
+        "ar": "Arduino وSTM32 وRaspberry Pi وFritzing وProteus وMicrosoft Office؛ معارف أساسية في تطوير البرمجيات."
+      },
+      "visibility": {
+        "website": false,
+        "cv": true
+      }
+    },
+    {
+      "id": "license",
+      "title": null,
+      "description": {
+        "fr": "Permis B tunisien (mars 2021).",
+        "en": "Tunisian category B driving licence (March 2021).",
+        "ar": "رخصة سياقة تونسية صنف B (مارس 2021)."
+      },
+      "visibility": {
+        "website": false,
+        "cv": true
+      }
+    }
+  ],
+  "settings": {
+    "experienceWebsiteOrder": "oldest-first",
+    "experienceCvOrder": "newest-first"
+  }
+}

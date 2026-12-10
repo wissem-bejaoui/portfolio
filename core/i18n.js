@@ -37,8 +37,8 @@
       link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
     }
   }
-  function apply(lang,data) {
-    dictionary = data;
+  function apply(lang,data,records) {
+    dictionary = {...data,...window.PortfolioData.translations(records,lang)};
     current = lang;
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -60,6 +60,7 @@
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = lookup(page+'.description',description.content);
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
+    window.PortfolioData.render(records,lang,dictionary);
     updateLinks(lang);
     try {
       const url = new URL(location.href); url.searchParams.set('lang',lang);
@@ -71,9 +72,9 @@
     if (!valid(lang)) return;
     const request = ++sequence;
     try {
-      const data = await load(lang);
+      const [data,records] = await Promise.all([load(lang),window.PortfolioData.load()]);
       if (request!==sequence) return;
-      apply(lang,data);
+      apply(lang,data,records);
       if (persist) try {localStorage.setItem(key,lang);} catch {}
     } catch (error) {
       console.warn('Could not load locale',error);
