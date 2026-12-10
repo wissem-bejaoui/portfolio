@@ -7,7 +7,7 @@ main .hero {
   min-height: clamp(490px, 80svh, 850px);
   padding: 36px 0;
   box-sizing: border-box;
-  background: #101916;
+  background: var(--bg);
 }
 [dir="rtl"] .hero { --shade-direction: 270deg; }
 .hero-photo, .hero::before {
@@ -20,16 +20,22 @@ main .hero {
 .hero::before {
   content: "";
   z-index: -1;
-  background: linear-gradient(var(--shade-direction), #0c1712f5 0%, #0c1712e8 30%, #0c171285 60%, #0c17121a);
+  background: linear-gradient(var(--shade-direction), #101114f5 0%, #101114e8 30%, #10111485 60%, #1011141a);
 }
 .hero > div:first-child { margin: 0 auto; }
 .hero .role { max-inline-size: 28ch; }
-.hero .secondary { color: #fff; }
+.hero .secondary { color: var(--photo-ink); }
 .hero .buttons { flex-wrap: wrap; }
 .hero .buttons a { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 650px) {
   main .hero { min-height: min(560px, 70svh); align-items: end; padding-block: 64px 28px; }
-  .hero::before { background: linear-gradient(0deg,#09150ffc 0%,#09150fe8 36%,#09150fbd 67%,#09150f29 100%); }
+  .hero::before { background: linear-gradient(0deg,#101114fc 0%,#101114e8 36%,#101114bd 67%,#10111429 100%); }
   .hero .role { font-size: clamp(1.15rem, 5vw, 1.5rem); }
   .hero .buttons { gap: 8px 16px; margin-block-start: 16px; }
 }
+
+/* Photo overlay is intentionally dark in both themes for legibility. */
+main .hero{color:var(--photo-ink);background:var(--photo-shade)}
+.hero .intro{color:var(--photo-muted)}
+.hero .eyebrow,.hero h1 span{color:var(--photo-accent)}
+.hero .secondary{color:var(--photo-ink)}

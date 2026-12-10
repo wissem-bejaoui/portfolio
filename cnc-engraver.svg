@@ -1,7 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 375" width="456" height="375" role="img" aria-labelledby="title">
 <title id="title">CNC PCB engraving</title>
 <style>
-.machine{fill:none;stroke:#eef1e7;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}.face{fill:#17241f}.side{fill:#101b17}.top{fill:#22312a}.pcb,.trace{fill:none;stroke:#baff74;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.trace{stroke:#c8ff91;stroke-width:2.5}.chain{transform-box:view-box;transform-origin:354px 101px}
+:root{--line:#dce5f5;--face:#222630;--side:#131720;--top:#323c4e;--accent:#649bff;--trace:#a5c4ff;--board:#1d2b40}
+@media(prefers-color-scheme:light){:root{--line:#334155;--face:#f0f4fa;--side:#dce5f0;--top:#fff;--accent:#245fe5;--trace:#1646bb;--board:#e0eaff}}
+
+.machine{fill:none;stroke:var(--line);stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}.face{fill:var(--face)}.side{fill:var(--side)}.top{fill:var(--top)}.pcb,.trace{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.trace{stroke:var(--trace);stroke-width:2.5}.chain{transform-box:view-box;transform-origin:354px 101px}
 @media(prefers-reduced-motion:no-preference){.carriage{animation:mill 6s linear infinite}.chain{animation:flex 6s linear infinite}.bit{animation:lift 6s linear infinite}.trace{stroke-dasharray:100 100;animation:engrave 6s linear infinite}
 @keyframes mill{0%,8%,96%,100%{transform:translate(0,0)}18.61%{transform:translate(-9px,7px)}38.36%{transform:translate(-30px,4px)}48.98%{transform:translate(-39px,11px)}63.99%{transform:translate(-23px,13px)}72%,80%{transform:translate(-16px,18px)}}
 @keyframes flex{0%,8%,96%,100%{transform:scale(1,1)}18.61%{transform:scale(1.09,.94)}38.36%{transform:scale(1.29,.96)}48.98%{transform:scale(1.38,.91)}63.99%{transform:scale(1.22,.89)}72%,80%{transform:scale(1.16,.85)}}
@@ -16,7 +19,7 @@
 <path class="side" d="M45 278l219 35v17L45 295z"/><path d="M46 285l216 36"/><path class="top" d="M38 270l230 37-9 10L30 280z"/>
 <path class="side" d="M38 294v11q-10 8-23 0v-12zM291 337v10q-12 10-29 0v-12z"/>
 </g>
-<g id="board"><path d="M112 251L179 205 321 228 268 280Z" fill="#1a2b20" stroke="#baff74" stroke-width="2" stroke-linejoin="round"/>
+<g id="board"><path d="M112 251L179 205 321 228 268 280Z" fill="var(--board)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
 <g class="pcb"><path d="M142 247l23 3 23-17m-30 25 24 4 24-20m-1 12 37 7 34-25m-22 33 30-22m-96-35 23 4m21 12 12 2 17-12M172 226l14 2m58 18 28-19 17 3"/>
 <ellipse cx="137" cy="246" rx="4.8" ry="3"/><ellipse cx="153" cy="257" rx="4.8" ry="3"/><ellipse cx="200" cy="253" rx="4.8" ry="3"/><ellipse cx="249" cy="269" rx="4.8" ry="3"/><ellipse cx="281" cy="247" rx="4.8" ry="3"/><ellipse cx="294" cy="231" rx="4.8" ry="3"/><ellipse cx="264" cy="220" rx="4.8" ry="3"/><ellipse cx="184" cy="211" rx="4.8" ry="3"/><ellipse cx="168" cy="225" rx="4.8" ry="3"/><ellipse cx="231" cy="224" rx="4.8" ry="3"/></g>
 <path class="trace" pathLength="100" d="M220 223L211 230 190 227 181 234 197 236 204 241"/></g>

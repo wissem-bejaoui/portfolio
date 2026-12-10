@@ -1,0 +1,11 @@
+/* Graphite & Blue — single palette for the portfolio. */
+:root{color-scheme:dark;--bg:#101114;--surface:#1a1c22;--raised:#222630;--border:#303540;--border-strong:#586477;--text:#f4f6fa;--muted:#a1a9b8;--accent:#649bff;--accent-hover:#9abaff;--on-accent:#101114;--soft:#243854;--chat-out:#233b64;--shadow:#00000035;--photo-ink:#f4f6fa;--photo-muted:#d6dfeb;--photo-accent:#9abaff;--photo-shade:#101114;--stage:#141923;--grid:#33425a;--art-line:#dce5f5;--art-face:#222630;--art-side:#131720;--art-top:#323c4e;--accent-rgb:100,155,255;}
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f8fa;--surface:#ffffff;--raised:#edf1f7;--border:#dce1e8;--border-strong:#8795aa;--text:#172033;--muted:#526075;--accent:#245fe5;--accent-hover:#194bc5;--on-accent:#ffffff;--soft:#e0eaff;--chat-out:#dce8ff;--shadow:#17203312;--photo-ink:#f4f6fa;--photo-muted:#d6dfeb;--photo-accent:#9abaff;--photo-shade:#101114;--stage:#f0f4fa;--grid:#c8d4e5;--art-line:#334155;--art-face:#f0f4fa;--art-side:#dce5f0;--art-top:#fff;--accent-rgb:36,95,229;}
+@media(prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light;--bg:#f7f8fa;--surface:#ffffff;--raised:#edf1f7;--border:#dce1e8;--border-strong:#8795aa;--text:#172033;--muted:#526075;--accent:#245fe5;--accent-hover:#194bc5;--on-accent:#ffffff;--soft:#e0eaff;--chat-out:#dce8ff;--shadow:#17203312;--photo-ink:#f4f6fa;--photo-muted:#d6dfeb;--photo-accent:#9abaff;--photo-shade:#101114;--stage:#f0f4fa;--grid:#c8d4e5;--art-line:#334155;--art-face:#f0f4fa;--art-side:#dce5f0;--art-top:#fff;--accent-rgb:36,95,229;}}
+html{background:var(--bg);accent-color:var(--accent)}
+::selection{background:var(--accent);color:var(--on-accent)}
+.theme-toggle{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer;flex:none}
+.theme-toggle:hover{color:var(--accent);border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.theme-toggle svg{width:21px;height:21px;display:block}
+@media(forced-colors:active){.theme-toggle{border:1px solid ButtonText}}
