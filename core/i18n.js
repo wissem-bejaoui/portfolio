@@ -1,0 +1,85 @@
+/* In-place i18n: translate text nodes, accessible attributes and metadata,
+   not the page DOM. Interactive state and SVG animation instances stay intact. */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const languages = ['fr','en','ar'];
+  const key = 'portfolio-language';
+  const cache = new Map();
+  const page = root.dataset.page;
+  let dictionary = {};
+  let current = 'fr';
+  let sequence = 0;
+  const normalize = value => typeof value === 'string' ? value.toLowerCase().split('-')[0] : '';
+  const valid = value => languages.includes(value);
+  let saved;
+  try { saved = localStorage.getItem(key); } catch {}
+  const query = normalize(new URLSearchParams(location.search).get('lang'));
+  const system = (navigator.languages || [navigator.language]).map(normalize).find(valid);
+  const initial = valid(query) ? query : valid(saved) ? saved : system || 'fr';
+  function load(lang) {
+    if (!cache.has(lang)) {
+      cache.set(lang, fetch('locales/'+lang+'.json').then(response => {
+        if (!response.ok) throw new Error('Locale unavailable: '+lang);
+        return response.json();
+      }).catch(error => { cache.delete(lang); throw error; }));
+    }
+    return cache.get(lang);
+  }
+  const lookup = (id, fallback='') => Object.prototype.hasOwnProperty.call(dictionary,id) ? dictionary[id] : fallback;
+  window.PortfolioI18n = { t:lookup, get language(){return current;}, setLanguage:change };
+  function updateLinks(lang) {
+    for (const link of document.querySelectorAll('a[href]')) {
+      const href = link.getAttribute('href');
+      if (!/^(?:index|experience|projects|skills|education|contact|cnc|n8n)\.html(?:[?#]|$)/.test(href)) continue;
+      const url = new URL(href,location.href);
+      url.searchParams.set('lang',lang);
+      link.setAttribute('href',url.pathname.split('/').pop()+url.search+url.hash);
+    }
+  }
+  function apply(lang,data) {
+    dictionary = data;
+    current = lang;
+    root.lang = lang;
+    root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_COMMENT);
+    while (walker.nextNode()) {
+      const marker = walker.currentNode;
+      const id = marker.data.trim();
+      if (!id.startsWith('i18n:')) continue;
+      const target = marker.nextSibling;
+      if (target && target.nodeType === Node.TEXT_NODE) target.nodeValue = lookup(id.slice(5),target.nodeValue);
+    }
+    for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = lookup(node.dataset.i18n,node.textContent);
+    for (const attr of ['alt','aria-label','href','title']) {
+      for (const node of document.querySelectorAll('[data-i18n-'+attr+']')) {
+        node.setAttribute(attr,lookup(node.getAttribute('data-i18n-'+attr),node.getAttribute(attr)||''));
+      }
+    }
+    document.title = lookup(page+'.title',document.title);
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = lookup(page+'.description',description.content);
+    for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
+    updateLinks(lang);
+    try {
+      const url = new URL(location.href); url.searchParams.set('lang',lang);
+      history.replaceState(history.state,'',url);
+    } catch {}
+    document.dispatchEvent(new CustomEvent('portfolio:languagechange',{detail:{lang}}));
+  }
+  async function change(lang,persist=true) {
+    if (!valid(lang)) return;
+    const request = ++sequence;
+    try {
+      const data = await load(lang);
+      if (request!==sequence) return;
+      apply(lang,data);
+      if (persist) try {localStorage.setItem(key,lang);} catch {}
+    } catch (error) {
+      console.warn('Could not load locale',error);
+      if (request===sequence && lang!=='fr' && !Object.keys(dictionary).length) await change('fr',false);
+    }
+  }
+  document.querySelectorAll('[data-language]').forEach(button => button.addEventListener('click',()=>change(button.dataset.language)));
+  change(initial,false).then(()=>languages.filter(lang=>lang!==initial).forEach(lang=>load(lang).catch(()=>{})));
+})();

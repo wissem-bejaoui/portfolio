@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-page="n8n">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automatisation avec n8n · Wissem Bejaoui</title>
+<meta name="description" content="J’ai relié Messenger, Instagram et WhatsApp à un assistant qui suit les règles de réponse que j’ai définies.">
+<script src="core/theme.js"></script>
+<link rel="stylesheet" href="styles/theme.css">
+<link rel="stylesheet" href="styles/base.css">
+<script defer src="core/navigation.js"></script>
+<script defer src="core/i18n.js"></script>
+<link rel="stylesheet" href="styles/projects.css"><script defer src="core/workflow.js"></script>
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section class="section project-detail" id="projects">
+<a class="project-back" href="projects.html">
+<!--i18n:n8n.a.text.1-->Tous les projets</a>
+<article class="card automation-work" id="n8n">
+<h1 class="section-title">
+<!--i18n:n8n.h1.text.1-->Automatisation avec n8n</h1>
+<h2>
+<!--i18n:n8n.h2.text.1-->Du message à la prise en charge</h2>
+<p>
+<!--i18n:n8n.p.text.1-->J’ai relié Messenger, Instagram et WhatsApp à un assistant qui suit les règles de réponse que j’ai définies.</p>
+<section class="flow-demo" aria-label="Du message à la prise en charge" data-i18n-aria-label="n8n.section.aria-label.15">
+<small>
+<!--i18n:n8n.small.text.1-->Simulation avec des données fictives</small>
+<div class="flow-controls" role="group" aria-label="Choisir une demande" data-i18n-aria-label="n8n.div.aria-label.19">
+<button type="button" aria-pressed="true" aria-controls="flow-booking">
+<!--i18n:n8n.button.text.1-->Prendre rendez-vous</button>
+<button type="button" aria-pressed="false" aria-controls="flow-tech">
+<!--i18n:n8n.button.text.2-->Demander un technicien</button>
+</div>
+<div id="flow-booking" class="flow-panel">
+<h3>
+<!--i18n:n8n.h3.text.1-->Prendre rendez-vous</h3>
+<div class="chat-window">
+<div class="chat-channel">WhatsApp</div>
+<ol class="chat-log">
+<li class="bubble out" style="--seq:0">
+<small>
+<!--i18n:n8n.small.text.2-->Client</small>
+<p>
+<!--i18n:n8n.p.text.2-->Je peux passer demain à dix heures ?</p>
+</li>
+<li class="bubble in" style="--seq:1">
+<small>
+<!--i18n:n8n.small.text.3-->Assistant</small>
+<p>
+<!--i18n:n8n.p.text.3-->Demain à 10 h. Je confirme le rendez-vous ?</p>
+</li>
+<li class="bubble out" style="--seq:2">
+<small>
+<!--i18n:n8n.small.text.4-->Client</small>
+<p>
+<!--i18n:n8n.p.text.4-->Oui, merci.</p>
+</li>
+<li class="bubble in" style="--seq:3">
+<small>
+<!--i18n:n8n.small.text.5-->Assistant</small>
+<p>
+<!--i18n:n8n.p.text.5-->C’est confirmé. À demain à 10 h !</p>
+</li>
+</ol>
+</div>
+<ul class="chat-outcomes">
+<li>
+<small>Google Calendar</small>
+<strong>
+<!--i18n:n8n.strong.text.1-->Rendez-vous confirmé</strong>
+<p>
+<!--i18n:n8n.p.text.6-->Demain · 10 h · Visite à l’atelier</p>
+</li>
+<li>
+<small>
+<!--i18n:n8n.small.text.6-->Telegram · Responsable</small>
+<strong>
+<!--i18n:n8n.strong.text.2-->Un nouveau rendez-vous est confirmé pour demain à 10 h.</strong>
+</li>
+</ul>
+</div>
+<div id="flow-tech" class="flow-panel">
+<h3>
+<!--i18n:n8n.h3.text.2-->Demander un technicien</h3>
+<div class="chat-window">
+<div class="chat-channel">Instagram</div>
+<ol class="chat-log">
+<li class="bubble out" style="--seq:0">
+<small>
+<!--i18n:n8n.small.text.7-->Client</small>
+<p>
+<!--i18n:n8n.p.text.7-->Mon téléphone ne charge plus. Je peux parler à un technicien ?</p>
+</li>
+<li class="bubble in" style="--seq:1">
+<small>
+<!--i18n:n8n.small.text.8-->Assistant</small>
+<p>
+<!--i18n:n8n.p.text.8-->Je transmets votre demande au technicien pour le suivi.</p>
+</li>
+</ol>
+</div>
+<ul class="chat-outcomes">
+<li>
+<small>
+<!--i18n:n8n.small.text.9-->Telegram · Technicien</small>
+<strong>
+<!--i18n:n8n.strong.text.3-->Demande reçue sur Instagram</strong>
+<p>
+<!--i18n:n8n.p.text.9-->Le téléphone ne charge plus. Le client souhaite échanger avec un technicien.</p>
+</li>
+</ul>
+</div>
+</section>
+<details>
+<summary>
+<!--i18n:n8n.summary.text.1-->Autres scénarios n8n</summary>
+<ul>
+<li>
+<!--i18n:n8n.li.text.1-->Lecture des e-mails et envoi de réponses, lecture et écriture dans Google Sheets.</li>
+<li>
+<!--i18n:n8n.li.text.2-->Publication programmée de vidéos préparées dans Google Drive sur Facebook, Instagram, TikTok ou YouTube.</li>
+<li>
+<!--i18n:n8n.li.text.3-->Bot Discord relié à un assistant IA via n8n.</li>
+</ul>
+</details>
+</article>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* Each dot is positioned from its heading, so wrapped text and mobile images
+   can change height without breaking the connection between chapters. */
+body{position:relative}
+.page-thread{position:absolute;z-index:2;pointer-events:none;left:max(7px,calc((100% - 1190px)/2));width:2px;background:var(--border-strong);border-radius:2px}
+.page-thread .ink{position:absolute;inset:0;background:var(--accent);transform:scaleY(var(--filled,0));transform-origin:top}
+.page-thread .knot{position:absolute;left:50%;width:9px;height:9px;background:var(--raised);border:1px solid var(--border-strong);border-radius:50%;transform:translate(-50%,-50%)}
+.page-thread .knot.past{background:var(--accent);border-color:var(--accent)}
+.page-thread .knot.current{box-shadow:0 0 0 4px rgba(var(--accent-rgb),.19)}
+main .timeline-jobs{padding-block:clamp(44px,8vh,86px)}
+.timeline-jobs .row{align-items:baseline;padding-block:clamp(23px,5vh,52px);background:none}
+.timeline-jobs .row.current small{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ .timeline-on .timeline-jobs .row>div,.timeline-on #competences .card,.timeline-on .training>div>:not(h2){translate:0 var(--lift,0px);opacity:var(--light,1)}
+ .page-thread .knot{transition:background-color .18s,box-shadow .18s}
+}
+
+/* Branches meet the baseline of each date, even when it wraps on mobile. */
+.timeline-jobs .row{padding-inline-start:clamp(13px,2vw,28px);scroll-margin-top:22vh}
+.page-thread .job-knot:before,.page-thread .job-knot:after{content:'';position:absolute;left:50%;top:50%;width:var(--branch-width,0px);height:2px;transform-origin:left;z-index:-1}
+.page-thread .job-knot:before{background:var(--border)}
+.page-thread .job-knot:after{background:var(--accent);transform:scaleX(var(--branch-fill,0))}
+.thread-head{position:absolute;top:0;left:50%;width:12px;height:12px;border-radius:50%;background:var(--accent-hover);border:2px solid var(--accent);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.19);will-change:transform}
+.timeline-jobs .row small{justify-self:start;padding:3px 8px;border-radius:4px;border:1px solid transparent}
+.timeline-jobs .row.current small{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ .timeline-on .timeline-jobs .row>div{translate:calc((1 - var(--entry,1))*12px) 0;opacity:calc(.78 + .22*var(--entry,1))}
+}
+@media(prefers-reduced-motion:reduce){.thread-head{display:none}}
+

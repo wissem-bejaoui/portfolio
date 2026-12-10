@@ -1,0 +1,73 @@
+.project-back { color: var(--accent); }
+.project-back { display: inline-block; margin-block-end: 1.25rem; text-underline-offset: .25em; }
+.project-detail h1.section-title { font-size: clamp(1.85rem,4vw,3.6rem); margin-block: .5rem 1rem; overflow-wrap: break-word; }
+.flow-live .flow-panel > h3 { display: none; }
+.focus-switch {
+  position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  width: min(100%,48rem); margin: 0 auto; padding: 0; min-width: 0; border: 0;
+}
+.focus-radio { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+.focus-switch label {
+  display:grid; place-items:center; min-height:46px; cursor:pointer; font-weight:700;
+  border:1px solid var(--border-strong); border-radius:0 10px 10px 0; color:var(--text);
+}
+.focus-switch label:first-of-type { border-radius:10px 0 0 10px; }
+[dir=rtl] .focus-switch label { border-radius:10px 0 0 10px; }
+[dir=rtl] .focus-switch label:first-of-type { border-radius:0 10px 10px 0; }
+.focus-radio:checked + label,.focus-copy a { background:var(--accent); color:var(--on-accent); }
+.focus-radio:focus-visible + label { outline:3px solid var(--accent); outline-offset:3px; }
+.focus-panel { display:none; grid-column:1/-1; padding-block:clamp(16px,3vw,32px); }
+#pick-cnc:checked ~ #preview-cnc,#pick-n8n:checked ~ #preview-n8n { display:block; }
+.focus-art { display:block; width:100%; height:auto; aspect-ratio:400/238; object-fit:contain; }
+.focus-copy { margin-block-start:1.25rem; }
+.focus-copy h2 { font-size:clamp(1.6rem,4vw,2.4rem); margin:0; }
+.focus-copy p { color:var(--muted); margin:.4rem 0 1.25rem; }
+.focus-copy a { display:inline-flex; align-items:center; gap:1rem; min-height:44px; padding:0 1rem; border-radius:8px; font-weight:700; text-decoration:none; }
+.focus-copy a:hover { color:var(--on-accent); background:var(--accent-hover); }
+
+#preview-cnc .focus-art { aspect-ratio:456/375; max-height:52svh; }
+
+.pcb-project{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(140px,.6fr);align-items:center;gap:22px;padding:clamp(20px,4vw,42px);border-block:1px solid var(--border);background:var(--surface)}
+.pcb-project h3{font-size:clamp(1.45rem,3vw,2.3rem);max-width:26ch}.pcb-project p{max-width:48ch;color:var(--muted)}
+
+
+
+
+.pcb-project{grid-template-columns:minmax(0,1fr) minmax(220px,1fr)}
+.engraver-drawing{display:block;width:100%;max-width:460px;height:auto;justify-self:center}
+@media(max-width:620px){.pcb-project{grid-template-columns:1fr;gap:16px}.engraver-drawing{grid-row:1}}
+.automation-work{grid-column:span 2}.automation-work h4{margin:.6em 0 .25em}.automation-work p+p{margin-top:.65em}.automation-work details{margin-top:1em}.automation-work summary{cursor:pointer;color:var(--accent)}.automation-work ul{padding-inline-start:1.3em}.automation-work li+li{margin-top:.5em}
+@media(max-width:760px){.automation-work{grid-column:auto}}
+.flow-demo{margin-block:1rem;padding-block:1rem;border-block:1px solid var(--border)}.flow-controls{display:none}.flow-live .flow-controls{display:flex;gap:6px;flex-wrap:wrap;margin-block:.65rem 1rem}.flow-controls button{font:inherit;font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer}.flow-controls button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.flow-live h5{display:none}.flow-panel ol{list-style:none;margin:0;padding:0}.flow-panel li{position:relative;margin-inline-start:6px;padding:6px 0 18px 0;padding-inline-start:21px;border-inline-start:2px solid var(--border)}.flow-panel li::before{content:'';position:absolute;inset-inline-start:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--border-strong)}.flow-panel li.is-current::before{background:var(--accent);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.19)}.flow-panel li.is-current{border-color:var(--accent)}.flow-panel small,.flow-panel strong{display:block}.flow-panel strong{font-size:1.04rem;margin-block:4px}.flow-panel li p{margin:0}.flow-panel li+li{margin-top:0}.flow-panel li:last-child{padding-bottom:4px}
+.chat-window{overflow:hidden;background:var(--stage);border:1px solid var(--border);border-radius:14px}
+.chat-channel{font-size:.94rem;font-weight:700;letter-spacing:.02em;padding:11px 16px;background:var(--raised);border-bottom:1px solid var(--border)}
+.flow-panel .chat-log{display:grid;gap:9px;margin:0;padding:16px 12px}
+.flow-panel .chat-log .bubble{box-sizing:border-box;width:fit-content;max-width:85%;border:0;margin:0;padding:9px 13px;color:var(--text)}
+.flow-panel .bubble.in{justify-self:start;background:var(--raised);border-radius:13px 13px 13px 3px}
+.flow-panel .bubble.out{justify-self:end;background:var(--chat-out);border-radius:13px 13px 3px 13px}
+[dir=rtl] .flow-panel .bubble.in{border-radius:13px 13px 3px 13px}
+[dir=rtl] .flow-panel .bubble.out{border-radius:13px 13px 13px 3px}
+.flow-panel .bubble:before,.flow-panel .chat-outcomes li:before{display:none}
+.flow-panel .bubble small,.flow-panel .chat-outcomes small{color:var(--muted);font:600 .8rem/1.4 system-ui}
+.flow-panel .bubble p{margin:2px 0 0;color:inherit}
+.flow-panel .chat-outcomes{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:7px}
+.flow-panel .chat-outcomes li{margin:0;padding:8px 12px;border-inline-start:2px solid var(--accent);background:var(--surface)}
+
+
+
+/* Interactive booking on the projects page. */
+.flow-live [hidden] { display: none !important; }
+.booking-action {
+  margin-block: .75rem 0;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  font: inherit;
+  font-weight: 650;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.booking-action[data-stage="done"] { background: transparent; color: var(--accent); }
+.booking-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

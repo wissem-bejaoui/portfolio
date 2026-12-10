@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio — Page not found</title><meta name="robots" content="noindex">
+<script>
+(() => {
+ const url = new URL(location.href), file=url.pathname.split('/').pop();
+ const old=file.match(/^(experience|projects|skills|education|contact|cnc|n8n)-(fr|en|ar)\.html$/);
+ const home=file.match(/^(en|ar)\.html$/);
+ const cv=file.match(/^Wissem-Bejaoui-CV(?:-EN)?\.pdf$/);
+ if (!old && !home && !cv) return;
+ const target=new URL(cv?'assets/cv/'+file:old?old[1]+'.html':'index.html',url);
+ target.search=url.search;target.hash=url.hash;
+ if (!cv) target.searchParams.set('lang',old?old[2]:home[1]);
+ location.replace(target);
+})();
+</script></head><body><h1>Page not found</h1><p><a href="./index.html">Retour au portfolio / Back to portfolio</a></p></body></html>
