@@ -90,3 +90,20 @@ test('portfolio can remove legacy domain-specific projects while preserving sche
  const updated=copy(files);updated[PATHS[0]].projects=updated[PATHS[0]].projects.filter(p=>!['cnc','n8n'].includes(p.id));
  assert.deepEqual(validateBundle(updated,files),[]);
 });
+
+test('builder themes, navigation, reusable media and SEO share the strict publication boundary',()=>{
+ const d=copy(files),settings=d[PATHS[0]].settings;
+ settings.brand={theme:'emerald',font:'serif'};
+ settings.navigation=['index','experience','projects','skills','education','contact'].map(page=>({page,visible:page!=='education'}));
+ settings.mediaLibrary=[{name:'Showreel',type:'youtube',src:'https://youtu.be/dQw4w9WgXcQ'}];
+ settings.seo={index:{title:{fr:'Portfolio créatif'},description:{en:'Selected projects'}}};
+ assert.deepEqual(validateBundle(d,files),[]);
+ const V=globalThis.PortfolioPresentation;
+ assert.equal(V.embed('https://www.youtube.com/watch?v=dQw4w9WgXcQ','youtube'),'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+ assert.equal(V.embed('https://vimeo.com/123456','vimeo'),'https://player.vimeo.com/video/123456?dnt=1');
+ for(const v of ['https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ','https://evil.test/embed/dQw4w9WgXcQ','javascript:alert(1)'])assert.equal(V.source(v,'youtube'),false);
+ const bad=copy(d);bad[PATHS[0]].settings.brand.theme='custom-css';assert.ok(validateBundle(bad,files).length);
+ const nav=copy(d);nav[PATHS[0]].settings.navigation[0].visible=false;assert.ok(validateBundle(nav,files).length);
+ const media=copy(d);media[PATHS[0]].settings.mediaLibrary[0].src='https://evil.test/embed/dQw4w9WgXcQ';assert.ok(validateBundle(media,files).length);
+ const seo=copy(d);seo[PATHS[0]].settings.seo.index.title.fr='x'.repeat(121);assert.ok(validateBundle(seo,files).length);
+});

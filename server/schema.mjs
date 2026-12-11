@@ -19,7 +19,7 @@ export function validateBundle(files,baseline){
  const pf=['firstName','lastName','role','location','headline','intro','summary','mobility'],contact=['email','phone','phoneDisplay'];
  if(!exact(d.profile,[...pf,...contact])||pf.some(k=>!localized(d.profile[k]))||contact.some(k=>!str(d.profile[k])))return ['Invalid profile shape'];
  if(!exact(d.languages,['summary','visibility'])||!localized(d.languages.summary)||!vis(d.languages.visibility))return ['Invalid language shape'];
- if(!exact(d.settings,['experienceWebsiteOrder','experienceCvOrder','presentation']))return ['Invalid settings shape'];
+ if(!exact(d.settings,['experienceWebsiteOrder','experienceCvOrder','presentation','brand','navigation','mediaLibrary','seo']))return ['Invalid settings shape'];
  for(const g of group){
   if(!Array.isArray(d[g])||d[g].length>200)return ['Invalid collection: '+g];
   for(const r of d[g]){

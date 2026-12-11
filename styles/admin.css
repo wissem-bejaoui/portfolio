@@ -133,3 +133,12 @@ body.manager-login{display:grid;place-items:center;min-height:100svh;padding:24p
 .manager-list>.manager-history-detail:not(:empty){margin:0 0 10px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:0 0 8px 8px}
 
 .manager-cv-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-block:6px}.manager-cv-row label{min-width:0;overflow-wrap:anywhere}
+
+.manager-media-add{display:grid;grid-template-columns:minmax(100px,1fr) 130px minmax(160px,2fr) auto;gap:8px;margin-block:12px}
+.manager-media-add button{border:0;cursor:pointer;font:inherit;font-weight:650}
+.manager-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-block-start:12px}
+.manager-library-item{display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere;min-width:0}
+.manager-library-preview{min-height:90px;display:grid;place-items:center}
+.manager-library-preview .portfolio-media{max-height:180px}
+.manager-palette-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:8px}
+@media(max-width:850px){.manager-media-add{grid-template-columns:1fr}}

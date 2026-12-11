@@ -141,7 +141,7 @@
       for(const {panel} of panels)host.append(panel);
       const initial=panels.find(p=>p.input.value===selected)||panels[0];
       if(initial)initial.input.checked=true;
-      function choose(){const all=['gallery','showcase'].includes(document.documentElement.dataset.layout);for(const {input,panel} of panels){panel.hidden=!all&&!input.checked;panel.style.display=all||input.checked?'block':'none';if(panel.hidden)panel.querySelectorAll('video').forEach(v=>v.pause());}}
+      function choose(){const all=['gallery','showcase'].includes(document.documentElement.dataset.layout);for(const {input,panel} of panels){panel.hidden=!all&&!input.checked;panel.style.display=all||input.checked?'block':'none';if(panel.hidden){panel.querySelectorAll('video').forEach(v=>v.pause());panel.querySelectorAll('.portfolio-embed').forEach(h=>h.resetVideo?.());}}}
       panels.forEach(({input})=>input.addEventListener('change',choose));choose();host.dataset.dataReady='true';
     }
     if(page==='cv'){

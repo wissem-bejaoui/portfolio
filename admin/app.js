@@ -13,6 +13,8 @@
   ['cv','CV Manager','Review and edit CV-specific content and visibility.','<path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/>'],
   ['translations','Translations','Edit content and website interface translations side by side.','<path d="M3 5h12M9 3v2m4 0c0 6-4 10-9 12m2-9c1 3 3 5 6 7m2 5 4-10 4 10m-6-3h4"/>'],
   ['history','Version history','Review previous content versions and restore safely.','<path d="M3 12a9 9 0 1 0 3-7M3 4v5h5M12 7v5l3 2"/>'],
+  ['media','Media library','Manage reusable images, animations, videos and demo links.','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 19 6-6 4 4 4-5 4 4"/>'],
+  ['pages','Pages & SEO','Configure navigation and localized page metadata.','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
   ['appearance','Appearance','Customize each page, layouts and background photos.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18M10 3v12"/>'],
   ['settings','Settings','Review presentation and publication configuration.','<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>']
  ];
@@ -135,7 +137,7 @@
  }
  function mediaEditor(r){
   const host=make('section','manager-media-editor');
-  host.append(make('h3','','Project media'),make('p','manager-muted','Images, animated SVGs and videos. Use a public HTTPS file URL or an existing portfolio asset. Videos never autoplay.'));
+  host.append(make('h3','','Project media'),make('p','manager-muted','Use library items, direct HTTPS media, YouTube, Vimeo or a live demo link. Videos never autoplay.'));
   const list=make('div','manager-list');
   function ensure(){if(r.media===undefined)r.media=E.clone(V.media(r));return r.media;}
   function draw(){
@@ -143,7 +145,7 @@
    const media=V.media(r);
    media.forEach((m,i)=>{
     const line=make('div','manager-media-row'),type=make('select','manager-select'),src=make('input','manager-input');
-    for(const [value,label] of [['photo','Photo'],['svg','Animated SVG'],['video','Video']]){const o=make('option','',label);o.value=value;type.append(o);}type.value=m.type;type.setAttribute('aria-label','Media type');
+    for(const [value,label] of [['photo','Photo'],['svg','Animated SVG'],['video','Video'],['youtube','YouTube'],['vimeo','Vimeo'],['link','Live demo link']]){const o=make('option','',label);o.value=value;type.append(o);}type.value=m.type;type.setAttribute('aria-label','Media type');
     src.value=m.src;src.placeholder='https://… or assets/…';src.setAttribute('aria-label','Media URL');
     const preview=make('div','manager-media-preview');
     function refresh(){preview.replaceChildren();const current=V.media(r)[i];const el=V.node(current);if(el)preview.append(el);else preview.append(make('p','manager-muted','Enter a supported file URL.'));}
@@ -156,11 +158,65 @@
    add.disabled=media.length>=8;
   }
   const add=action('+ Add media',()=>{ensure().push({type:'photo',src:''});changed();draw();list.querySelector('.manager-media-row:last-of-type input')?.focus();});
-  const library=make('select','manager-select');library.setAttribute('aria-label','Built-in media');for(const [value,label] of [['','Choose built-in media'],['assets/images/workshop.webp','Workshop photo'],['assets/animations/cnc-engraver.svg','CNC animation'],['assets/animations/n8n-workflow.svg','Workflow animation']]){const o=make('option','',label);o.value=value;library.append(o);}
-  library.addEventListener('change',()=>{if(library.value&&V.media(r).length<8){ensure().push({type:library.value.endsWith('.svg')?'svg':'photo',src:library.value});changed();draw();}library.value='';});
+  const library=make('select','manager-select');library.setAttribute('aria-label','Media library');
+  const items=V.library(data);const placeholder=make('option','','Choose from library');placeholder.value='';library.append(placeholder);
+  items.forEach((m,i)=>{const o=make('option','',m.name);o.value=String(i);library.append(o);});
+  library.addEventListener('change',()=>{if(library.value!==''&&V.media(r).length<8){const m=items[Number(library.value)];ensure().push({type:m.type,src:m.src});changed();draw();}library.value='';});
   host.append(list,add,library);draw();return host;
  }
+ function mediaLibrary(){
+  const p=panel('Media library');
+  p.append(make('p','manager-muted','Register reusable public media URLs. Removing a library entry does not remove media already used in a project.'));
+  const form=make('form','manager-media-add'),name=make('input','manager-input'),type=make('select','manager-select'),src=make('input','manager-input'),error=make('p','manager-muted');
+  name.placeholder='Media name';name.required=true;name.maxLength=100;name.setAttribute('aria-label','Media name');
+  src.placeholder='Public HTTPS URL or assets/…';src.required=true;src.maxLength=2000;src.setAttribute('aria-label','Media source');
+  for(const [value,label] of [['photo','Photo'],['svg','Animated SVG'],['video','Video file'],['youtube','YouTube'],['vimeo','Vimeo'],['link','Live demo link']]){const o=make('option','',label);o.value=value;type.append(o);}type.setAttribute('aria-label','Media type');
+  const add=make('button','primary','Add to library');add.type='submit';form.append(name,type,src,add);
+  form.addEventListener('submit',e=>{e.preventDefault();if(!name.value.trim()||!V.source(src.value.trim(),type.value)){error.textContent='Check the name and media URL.';return;}const list=data.settings.mediaLibrary??=[];if(list.length>=100){error.textContent='Library limit reached.';return;}list.push({name:name.value.trim(),type:type.value,src:src.value.trim()});changed();render();});
+  p.append(form,error);
+  const grid=make('div','manager-library-grid');
+  V.library(data).forEach((m,i)=>{
+   const card=make('article','manager-library-item'),preview=make('div','manager-library-preview'),el=V.node(m);if(el)preview.append(el);
+   card.append(preview,make('strong','',m.name),make('small','manager-muted',m.type));
+   if(i>=V.builtIn.length)card.append(action('Remove from library',()=>{if(confirm('Remove this library entry? Existing project references will remain.')){data.settings.mediaLibrary.splice(i-V.builtIn.length,1);changed();render();}}));
+   else card.append(make('small','manager-muted','Built-in'));
+   grid.append(card);
+  });p.append(grid);content.append(p);
+ }
+ function pagesSettings(){
+  const p=panel('Navigation'),nav=V.navigation(data);
+  p.append(make('p','manager-muted','Reorder or hide navigation links. Hidden pages remain publicly accessible by their URL.'));
+  const set=()=>data.settings.navigation??=E.clone(nav);
+  for(const [i,item] of nav.entries()){
+   const line=make('div','manager-cv-row'),name=make('label','manager-check'),check=make('input');
+   check.type='checkbox';check.checked=item.visible;check.disabled=item.page==='index';
+   check.addEventListener('change',()=>{set()[i].visible=check.checked;changed();});
+   name.append(check,document.createTextNode(routes.find(r=>r[0]===item.page)?.[1]||(item.page==='index'?'Home':item.page)));
+   const buttons=make('div','manager-edit-actions'),move=delta=>{const n=set(),j=i+delta;[n[i],n[j]]=[n[j],n[i]];changed();render();};
+   const up=action('↑',()=>move(-1)),down=action('↓',()=>move(1));up.disabled=i===0;down.disabled=i===nav.length-1;up.setAttribute('aria-label','Move page up');down.setAttribute('aria-label','Move page down');buttons.append(up,down);line.append(name,buttons);p.append(line);
+  }
+  const seo=panel('Page metadata');
+  seo.append(make('p','manager-muted','Set title and description in the selected language. Blank values use the existing translations. Metadata updates in the browser; static HTML metadata is unchanged.'));
+  for(const page of Object.keys(V.presets)){
+   const section=make('details','manager-record'),summary=make('summary','',page==='index'?'Home':page.toUpperCase()),body=make('div','manager-record-body');
+   for(const [key,max] of [['title',120],['description',320]]){
+    const label=make('label','manager-edit-field'),field=make(key==='description'?'textarea':'input','manager-input');
+    label.append(make('span','manager-muted',key==='title'?'Page title':'Search description'));
+    field.maxLength=max;field.value=data.settings.seo?.[page]?.[key]?.[lang]||'';field.placeholder=catalogs[lang]?.[page+'.'+key]||'Default';field.dir=lang==='ar'?'rtl':'ltr';
+    field.addEventListener('input',()=>{const s=data.settings.seo??={};const obj=s[page]??={};const values=obj[key]??={};values[lang]=field.value;changed();});
+    label.append(field);body.append(label);
+   }
+   section.append(summary,body);seo.append(section);
+  }
+  content.append(p,seo);
+ }
  function appearance(){
+  const brand=panel('Site theme'),settings=V.brand(data),themes=make('div','manager-layout-choices'),fonts=make('div','manager-layout-choices');
+  const colors={graphite:'#649bff',emerald:'#6ee7b7',violet:'#c4b5fd',amber:'#fcd34d',rose:'#fda4af',mono:'#e2e8f0'};
+  function choose(key,value,group,button){data.settings.brand={...V.brand(data),[key]:value};for(const x of group.children)x.setAttribute('aria-pressed',String(x===button));changed();}
+  for(const value of V.themes){const button=action(value[0].toUpperCase()+value.slice(1),()=>choose('theme',value,themes,button));const dot=make('span','manager-palette-dot');dot.style.background=colors[value];button.prepend(dot);button.setAttribute('aria-pressed',String(settings.theme===value));themes.append(button);}
+  for(const value of V.fonts){const button=action(({sans:'Modern sans',serif:'Editorial serif',mono:'Technical mono'})[value],()=>choose('font',value,fonts,button));button.setAttribute('aria-pressed',String(settings.font===value));fonts.append(button);}
+  brand.append(make('p','manager-muted','Palette'),themes,make('p','manager-muted','Typography'),fonts,action('Preview theme',()=>openPreview('index')));content.append(brand);
   const p=panel('Page designs');
   p.append(make('p','manager-muted','Choose a layout per page. Existing content and translations stay unchanged.'));
   const names={index:'Home',experience:'Experience',skills:'Skills',education:'Education',projects:'Projects',contact:'Contact',cv:'CV',cnc:'CNC detail',n8n:'n8n detail'};
@@ -176,7 +232,7 @@
    if(page!=='cv'){
     const label=make('label','manager-edit-field'),input=make('input','manager-input');label.append(make('span','manager-muted','Background photo'));input.placeholder='HTTPS image URL or assets/images/…';input.value=current.background??(page==='index'?'assets/images/workshop.webp':'');
     input.addEventListener('input',()=>write({background:input.value}));label.append(input);
-    const actions=make('div','manager-edit-actions');actions.append(action('Workshop photo',()=>{input.value='assets/images/workshop.webp';write({background:input.value});}),action('No photo',()=>{input.value='';write({background:''});}));body.append(label,actions);
+    const actions=make('div','manager-edit-actions');const photos=make('select','manager-select');photos.setAttribute('aria-label','Background media');const option=make('option','','Choose photo from library');option.value='';photos.append(option);for(const m of V.library(data).filter(x=>x.type==='photo')){const o=make('option','',m.name);o.value=m.src;photos.append(o);}photos.addEventListener('change',()=>{if(photos.value){input.value=photos.value;write({background:input.value});}photos.value='';});actions.append(photos,action('No photo',()=>{input.value='';write({background:''});}));body.append(label,actions);
    }
    body.append(action('Preview page',()=>openPreview(page)));section.append(summary,body);p.append(section);
   }
@@ -352,13 +408,15 @@
   else if(route==='translations')translations();
   else if(route==='history')history();
   else if(route==='appearance')appearance();
+  else if(route==='media')mediaLibrary();
+  else if(route==='pages')pagesSettings();
   else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));content.append(p,q);}
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
  function navigate(){const hash=location.hash.slice(1);const next=routes.some(r=>r[0]===hash)?hash:'overview';if(route!==next){query='';filter='all';}route=next;render();}
  const menu=document.getElementById('manager-menu');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('is-open',open);});
- const headings={overview:'Workspace',experience:'Content',cv:'Publishing',appearance:'Design & settings'};
+ const headings={overview:'Workspace',experience:'Content',cv:'Publishing',media:'Design & settings'};
  for(const r of routes){if(headings[r[0]])nav.append(make('p','manager-nav-heading',headings[r[0]]));const a=make('a','manager-nav-link');a.href='#'+r[0];a.append(icon(r[3]),make('span','',r[1]));a.addEventListener('click',()=>{nav.classList.remove('is-open');menu.setAttribute('aria-expanded','false');});nav.append(a);}
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
  window.addEventListener('hashchange',navigate);

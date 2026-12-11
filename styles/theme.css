@@ -9,3 +9,15 @@ html{background:var(--bg);accent-color:var(--accent)}
 .theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .theme-toggle svg{width:21px;height:21px;display:block}
 @media(forced-colors:active){.theme-toggle{border:1px solid ButtonText}}
+
+/* Visitor theme presets; manager remains Graphite & Blue. */
+:root[data-palette="emerald"]{--accent:#6ee7b7;--accent-hover:#a7f3d0;--soft:#0a332b;--photo-accent:#a7f3d0;--accent-rgb:110,231,183;--chat-out:#0a332b}
+:root[data-palette="emerald"][data-theme="light"]{--accent:#047857;--accent-hover:#065f46;--soft:#d1fae5;--accent-rgb:4,120,87;--chat-out:#d1fae5}
+:root[data-palette="violet"]{--accent:#c4b5fd;--accent-hover:#ddd6fe;--soft:#372554;--photo-accent:#ddd6fe;--accent-rgb:196,181,253;--chat-out:#372554}
+:root[data-palette="violet"][data-theme="light"]{--accent:#6d28d9;--accent-hover:#5b21b6;--soft:#ede9fe;--accent-rgb:109,40,217;--chat-out:#ede9fe}
+:root[data-palette="amber"]{--accent:#fcd34d;--accent-hover:#fde68a;--soft:#493616;--photo-accent:#fde68a;--accent-rgb:252,211,77;--chat-out:#493616}
+:root[data-palette="amber"][data-theme="light"]{--accent:#92400e;--accent-hover:#78350f;--soft:#fef3c7;--accent-rgb:146,64,14;--chat-out:#fef3c7}
+:root[data-palette="rose"]{--accent:#fda4af;--accent-hover:#fecdd3;--soft:#4c2638;--photo-accent:#fecdd3;--accent-rgb:253,164,175;--chat-out:#4c2638}
+:root[data-palette="rose"][data-theme="light"]{--accent:#be123c;--accent-hover:#9f1239;--soft:#ffe4e6;--accent-rgb:190,18,60;--chat-out:#ffe4e6}
+:root[data-palette="mono"]{--accent:#e2e8f0;--accent-hover:#ffffff;--soft:#353941;--photo-accent:#ffffff;--accent-rgb:226,232,240;--chat-out:#353941}
+:root[data-palette="mono"][data-theme="light"]{--accent:#334155;--accent-hover:#1e293b;--soft:#e2e8f0;--accent-rgb:51,65,85;--chat-out:#e2e8f0}

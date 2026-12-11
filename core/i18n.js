@@ -57,9 +57,10 @@
         node.setAttribute(attr,lookup(node.getAttribute('data-i18n-'+attr),node.getAttribute(attr)||''));
       }
     }
-    document.title = lookup(page+'.title',document.title);
+    const custom=records.settings?.seo?.[page];
+    document.title = custom?.title?.[lang]?.trim()||lookup(page+'.title',document.title);
     const description = document.querySelector('meta[name="description"]');
-    if (description) description.content = lookup(page+'.description',description.content);
+    if (description) description.content = custom?.description?.[lang]?.trim()||lookup(page+'.description',description.content);
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
     if(window.PortfolioData.render(records,lang,dictionary)===false)return;
     document.getElementById('portfolio-load-notice')?.remove();
