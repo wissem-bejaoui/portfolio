@@ -33,7 +33,10 @@ function Test-Portfolio {
     $testFiles = @(Get-ChildItem -LiteralPath 'tests' -Filter '*.test.mjs' -File | Sort-Object Name | ForEach-Object { $_.FullName })
     if ($testFiles.Count -eq 0) { throw 'No regression tests found.' }
     Invoke-Checked -Command 'node' -Arguments (@('--test') + $testFiles)
-    if ($Browser) { Invoke-Checked -Command 'python' -Arguments @('scripts/browser-smoke.py') }
+    if ($Browser) {
+        Invoke-Checked -Command 'python' -Arguments @('scripts/preview-dom-smoke.py')
+        Invoke-Checked -Command 'python' -Arguments @('scripts/browser-smoke.py')
+    }
     else { Write-Host 'Browser/PDF smoke test not run. Use -Browser to include it.' -ForegroundColor Yellow }
 }
 function Test-ReleaseCandidate {
