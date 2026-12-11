@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Validate','Login','Deploy','Secrets','Verify')]
+    [ValidateSet('Validate','ReleaseCheck','Login','Deploy','Secrets','Verify')]
     [string]$Action = 'Validate',
     [switch]$Browser,
     [string]$WorkerUrl,
@@ -36,6 +36,32 @@ function Test-Portfolio {
     if ($Browser) { Invoke-Checked -Command 'python' -Arguments @('scripts/browser-smoke.py') }
     else { Write-Host 'Browser/PDF smoke test not run. Use -Browser to include it.' -ForegroundColor Yellow }
 }
+function Test-ReleaseCandidate {
+    Test-Checkout
+    Invoke-Checked -Command 'git' -Arguments @('fetch','--no-tags','origin','+refs/heads/v2:refs/remotes/origin/v2','+refs/heads/main:refs/remotes/origin/main')
+    $candidate = (& git rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve candidate revision.' }
+    $remote = (& git rev-parse refs/remotes/origin/v2)
+    if ($LASTEXITCODE -ne 0 -or $candidate -ne $remote) { throw 'Local v2 is not the exact remote candidate. Pull --ff-only and retry.' }
+    & git merge-base --is-ancestor refs/remotes/origin/main HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'main is not an ancestor of v2. Review divergence before release.' }
+    Write-Host "Release candidate: $candidate"
+    # This gate requires the browser suite even when -Browser is omitted.
+    $Browser = $true
+    Test-Portfolio
+    Invoke-Checked -Command 'python' -Arguments @('scripts/prepare-admin-assets.py')
+    Test-Checkout
+    $after = (& git rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0 -or $after -ne $candidate) { throw 'Checkout changed during validation.' }
+    Invoke-Checked -Command 'git' -Arguments @('fetch','--no-tags','origin','+refs/heads/v2:refs/remotes/origin/v2','+refs/heads/main:refs/remotes/origin/main')
+    $remoteAfter = (& git rev-parse refs/remotes/origin/v2)
+    if ($LASTEXITCODE -ne 0 -or $remoteAfter -ne $candidate) { throw 'Remote candidate changed during validation. Re-run the gate.' }
+    & git merge-base --is-ancestor refs/remotes/origin/main HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'main diverged during validation. Review before release.' }
+    Write-Host "LOCAL RELEASE GATE PASS: $candidate" -ForegroundColor Green
+    Write-Host 'Node, Chromium/PDF and asset staging passed. Live Worker QA and publication target migration are still required.' -ForegroundColor Yellow
+    Write-Host 'No merge, push, deploy or secret change was performed.'
+}
 function Invoke-Wrangler {
     param([string[]]$Arguments)
     Invoke-Checked -Command 'npx.cmd' -Arguments (@('--yes','wrangler@4') + $Arguments)
@@ -66,6 +92,7 @@ function Confirm-Worker {
 try {
     switch ($Action) {
         'Validate' { Test-Portfolio }
+        'ReleaseCheck' { Test-ReleaseCandidate }
         'Login' {
             Invoke-Wrangler -Arguments @('auth','create','portfolio')
             Invoke-Wrangler -Arguments @('auth','activate','portfolio',$root)

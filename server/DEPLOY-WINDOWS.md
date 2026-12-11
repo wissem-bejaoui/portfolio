@@ -41,3 +41,18 @@ Google authorization code flow uses state, nonce, PKCE S256 and exact redirect U
 Google reference: https://developers.google.com/identity/openid-connect/openid-connect
 
 Outbound requests use `redirect: manual` and reject all non-success responses, including redirects. This is compatible with the Worker's pinned 2026-12-01 compatibility date and prevents OAuth and GitHub credentials from being forwarded to a redirect destination. No compatibility date change or new secrets are required.
+
+
+## Release gate (v2)
+
+Before migrating publication to main, run from the existing Windows checkout:
+
+```powershell
+git switch v2
+git pull --ff-only origin v2
+powershell -ExecutionPolicy Bypass -File scripts/admin-deploy.ps1 -Action ReleaseCheck
+```
+
+ReleaseCheck requires Node 22+, Python and Playwright with Chromium installed. It runs the entire Node suite, Chromium/PDF smoke and tracked-asset staging. It checks that the tracked worktree is clean, HEAD equals remote v2, and main is an ancestor, before and after validation. It prints the exact candidate revision. The local staging directory is regenerated; no remote branch or Worker is changed. A failure blocks the gate. Do not skip or bypass it to release.
+
+After a local gate pass, deploy the candidate to the existing authenticated Worker and run Verify. Manually test login, preview, media upload/playback, a deliberate reversible content edit and restoration, and logout/reconnect. Uploading a test binary makes it public in Git history, so use only a non-sensitive asset. Confirm GitHub Pages' source branch in repository Settings / Pages; the API's branch is currently pinned to v2. Switching publication to main requires a separately validated code/config change and deployment. Do not merge solely on the basis of mocked tests or a local gate pass. No secrets need to be rotated for this gate.
