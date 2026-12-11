@@ -2,6 +2,7 @@
 (() => {
  'use strict';
  const routes=[
+  ['search','Search','Find content, media and missing translations across the workspace.','<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>'],
   ['overview','Overview','A summary of the content currently in the data core.','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
   ['profile','Profile','Identity, contact information and professional summary.','<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>'],
   ['experience','Experience','Work history shared by the website and CV.','<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18"/>'],
@@ -76,7 +77,9 @@
  }
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
  const errors=()=>[...E.validate(data),...T.validateCatalogs(catalogs,originalCatalogs)];
- function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ document.querySelectorAll('.manager-more-menu button').forEach(button=>button.addEventListener('click',()=>{button.closest('details').open=false;}));
+ document.getElementById('manager-validation').addEventListener('click',()=>goTo('overview'));
  function changed(){if(!conflict)message='';status();}
  window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
  exportButton.addEventListener('click',()=>{const next=E.normalize(data);const issues=[...E.validate(next),...T.validateCatalogs(catalogs,originalCatalogs)];if(issues.length){alert(issues.join('\n'));return;}const bundle={schemaVersion:1,files:{'data/portfolio.json':next,...Object.fromEntries(T.langs.map(l=>['locales/'+l+'.json',catalogs[l]]))}};const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download='portfolio-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='Change bundle exported (data + FR/EN/AR). Nothing has been published.';});
@@ -103,7 +106,7 @@
  function inputField(obj,k,options={}){
    const wrap=make('label','manager-edit-field'),caption=make('span','manager-muted',labels[k]||k);wrap.append(caption);
    const multi=options.localized||localized(obj[k]),long=['description','cvDescription','summary','intro','mobility'].includes(k);
-   const field=make(long?'textarea':'input','manager-input');
+   const field=make(long?'textarea':'input','manager-input');field.dataset.field=k;
    if(long)field.rows=3;else field.type=k==='email'?'email':'text';
    field.value=multi?(obj[k]?.[lang]||''):(obj[k]??'');
    if(multi)field.dir=lang==='ar'?'rtl':'ltr';
@@ -125,7 +128,7 @@
  function chips(r){const el=make('div','manager-chips');for(const [w,label] of [['website','Website'],['cv','CV']])el.append(make('span','manager-chip'+(show(r,w)?' is-on':''),label+': '+(show(r,w)?'Visible':'Hidden')));return el;}
  function row(r,kind){
   const d=make('details','manager-record'),s=make('summary'),name=make('div','manager-record-title'),record=kind==='projects'?linked(r):r;
-  const t=make('h3','',title(record));t.dir=lang==='ar'?'rtl':'ltr';name.append(t,make('small','',r.id));
+  d.dataset.recordId=r.id;const t=make('h3','',title(record));t.dir=lang==='ar'?'rtl':'ltr';name.append(t,make('small','',r.id));
   const chevron=icon('<path d="m6 9 6 6 6-6"/>');chevron.classList.add('manager-chevron');
   s.append(name,chips(r),chevron);const b=make('div','manager-record-body');const keys=kind==='experience'?['title','company','period','description','cvDescription']:kind==='projects'?(r.skillRef?['shortName','subtitle','cvTitle','image']:['shortName','title','subtitle','description','cvDescription','cvTitle','image']):kind==='additional'?['title','description']:['title','description','cvDescription'];
   if(r.skillRef)b.append(make('p','manager-muted','Title and description are inherited from skill: '+r.skillRef));
@@ -174,6 +177,27 @@
   const add=make('button','primary','Add to library');add.type='submit';form.append(name,type,src,add);
   form.addEventListener('submit',e=>{e.preventDefault();if(!name.value.trim()||!V.source(src.value.trim(),type.value)){error.textContent='Check the name and media URL.';return;}const list=data.settings.mediaLibrary??=[];if(list.length>=100){error.textContent='Library limit reached.';return;}list.push({name:name.value.trim(),type:type.value,src:src.value.trim()});changed();render();});
   p.append(form,error);
+  const upload=make('input','manager-input');upload.type='file';upload.accept='image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm';upload.setAttribute('aria-label','Upload media file');
+  const uploadButton=action('Upload file',async()=>{
+   const file=upload.files?.[0];if(!file)return;
+   if(connection!=='connected'||!revision||conflict||busy){error.textContent='Connect and reload before uploading.';return;}
+   if(dirty()){error.textContent='Publish or discard pending changes before uploading a file.';return;}
+   if((data.settings.mediaLibrary||[]).length>=100){error.textContent='Library limit reached.';return;}
+   if(file.size>4*1024*1024||file.size<16||!['image/png','image/jpeg','image/webp','image/gif','video/mp4','video/webm'].includes(file.type)){error.textContent='Choose a supported image or short video under 4 MiB.';return;}
+   if(!confirm('Upload '+file.name+' to your public portfolio repository? The file will be public immediately. Its library entry will stay unpublished until you choose Publish.'))return;
+   busy=true;message='Uploading media…';status();
+   try{
+    const result=await P.uploadMedia(revision,file);
+    revision=result.revision;
+    const list=data.settings.mediaLibrary??=[];
+    if(!list.some(m=>m.src===result.path))list.push({name:file.name.slice(0,100),type:result.type,src:result.path});
+    message=result.reused?'Existing media reused. Review and publish the library entry.':'File uploaded. Publish to save the library entry.';
+   }catch(e){conflict=true;message='Upload not confirmed. '+(e.message||'Request failed')+' Reload before retrying.';}
+   finally{busy=false;render();}
+  });
+  uploadButton.disabled=connection!=='connected'||!revision||conflict;
+  const uploadBox=make('div','manager-upload-box');uploadBox.append(make('strong','','Upload from device'),make('p','manager-muted','PNG, JPG, WebP, GIF, MP4, WebM · up to 4 MiB. Files are public once uploaded. SVG files must use trusted existing assets or public URLs.'),upload,uploadButton);p.append(uploadBox);
+  const search=make('input','manager-input');search.type='search';search.placeholder='Search media';search.setAttribute('aria-label','Search media');p.append(search);
   const grid=make('div','manager-library-grid');
   V.library(data).forEach((m,i)=>{
    const card=make('article','manager-library-item'),preview=make('div','manager-library-preview'),el=V.node(m);if(el)preview.append(el);
@@ -181,7 +205,7 @@
    if(i>=V.builtIn.length)card.append(action('Remove from library',()=>{if(confirm('Remove this library entry? Existing project references will remain.')){data.settings.mediaLibrary.splice(i-V.builtIn.length,1);changed();render();}}));
    else card.append(make('small','manager-muted','Built-in'));
    grid.append(card);
-  });p.append(grid);content.append(p);
+  });search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();for(const card of grid.children)card.hidden=!card.textContent.toLowerCase().includes(q);});p.append(grid);content.append(p);
  }
  function pagesSettings(){
   const p=panel('Navigation'),nav=V.navigation(data);
@@ -243,6 +267,50 @@
   document.getElementById('open-website').href='../index.html?lang='+lang;
   document.getElementById('open-cv').href='../cv.html?lang='+lang;
  }
+ function goTo(target,id,field){
+  if(route!==target){query='';filter='all';route=target;history.pushState(null,'','#'+target);}
+  else{query='';filter='all';}
+  render();
+  const record=id?[...content.querySelectorAll('[data-record-id]')].find(x=>x.dataset.recordId===id):null;
+  if(record)record.open=true;
+  const root=record||content,control=field?[...root.querySelectorAll('[data-field]')].find(x=>x.dataset.field===field):null;
+  (control||record||content).scrollIntoView({block:'nearest'});
+  control?.focus();
+ }
+ function validationTarget(issue){
+  const parts=issue.split(':')[0].split(' / '),group=parts[0].toLowerCase();
+  if(group==='profile'||group==='languages')return {route:group,field:parts[1]==='display phone'?'phoneDisplay':parts[1]};
+  if(collections.includes(group))return {route:group,id:parts[1],field:({'CV description':'cvDescription','short name':'shortName'})[parts[2]]||parts[2]};
+  if(['appearance','media library','pages','seo'].includes(group))return {route:({'appearance':'appearance','media library':'media','pages':'pages','seo':'pages'})[group]};
+  return {route:/^(fr|en|ar)$/.test(group)?'translations':'overview'};
+ }
+ function searchPage(){
+  const p=panel('Search workspace'),input=make('input','manager-input'),results=make('div','manager-list');
+  input.type='search';input.placeholder='Search any content, page or media';input.setAttribute('aria-label','Search workspace');
+  function draw(){
+   results.replaceChildren();const q=input.value.trim().toLocaleLowerCase();if(!q){results.append(make('p','manager-muted','Search across all three languages.'));return;}
+   const matches=[];
+   for(const r of routes)if(r[1].toLowerCase().includes(q))matches.push({label:r[1],detail:'Workspace page',go:()=>goTo(r[0])});
+   for(const [key,value] of Object.entries(data.profile))if(JSON.stringify(value).toLocaleLowerCase().includes(q))matches.push({label:labels[key]||key,detail:'Profile',go:()=>goTo('profile',null,key)});
+   for(const k of collections)for(const r of data[k])if(JSON.stringify(k==='projects'?linked(r):r).toLocaleLowerCase().includes(q))matches.push({label:title(k==='projects'?linked(r):r),detail:k,go:()=>goTo(k,r.id)});
+   for(const m of V.library(data))if((m.name+' '+m.src).toLocaleLowerCase().includes(q))matches.push({label:m.name,detail:'Media library',go:()=>goTo('media')});
+   for(const entry of T.entries(data,catalogs))if(entry.kind==='interface'&&[entry.label,...T.langs.map(l=>entry.get(l))].some(v=>String(v).toLocaleLowerCase().includes(q)))matches.push({label:entry.label,detail:'Website translation',go:()=>{translationFilters.scope='interface';translationFilters.group='all';translationFilters.status='all';translationFilters.query=entry.label;goTo('translations');}});
+   for(const m of matches.slice(0,60)){const row=make('div','manager-search-result');row.append(make('strong','',m.label),make('small','manager-muted',m.detail),action('Open',m.go));results.append(row);}
+   if(!matches.length)results.append(make('p','manager-empty','No matching results.'));
+   else if(matches.length>60)results.append(make('p','manager-muted','Showing the first 60 results. Refine your search.'));
+  }
+  input.addEventListener('input',draw);p.append(input,results);content.append(p);draw();input.focus();
+ }
+ function validationPanel(){
+  const list=errors(),p=panel('Portfolio health');
+  const coverage=T.coverage(T.entries(data,catalogs));
+  p.append(make('p','manager-muted',T.langs.map(l=>l.toUpperCase()+': '+coverage[l].complete+'/'+coverage[l].total).join(' · ')));
+  if(!list.length){p.append(make('p','','Ready to publish.'));return p;}
+  p.append(make('p','manager-muted',list.length+' issue(s) to review.'));
+  for(const issue of list.slice(0,30)){const target=validationTarget(issue),row=make('div','manager-cv-row');row.append(make('span','',issue),action('Review',()=>goTo(target.route,target.id,target.field)));p.append(row);}
+  if(list.length>30)p.append(make('p','manager-muted','Resolve the first issues to reveal the remaining ones.'));
+  return p;
+ }
  function overview(){
   const metrics=make('div','manager-metrics');for(const k of ['experience','skills','education','projects']){
    const a=make('a','manager-metric');a.href='#'+k;a.append(make('span','manager-muted',routes.find(r=>r[0]===k)[1]),make('strong','',String(data[k].length)),make('span','manager-muted',data[k].filter(r=>show(r,'website')).length+' on website'));metrics.append(a);
@@ -251,7 +319,7 @@
   p.append(fieldList(data.profile,['summary','headline','intro','mobility','phoneDisplay','phone','email']),action('Edit profile',()=>{location.hash='profile';}));
   q.append(make('p','','Preview your changes, customize page designs or review previous versions.'));const quick=make('div','manager-edit-actions');quick.append(action('Preview website',()=>openPreview('index')),action('Page designs',()=>{location.hash='appearance';}),action('History',()=>{location.hash='history';}));q.append(quick);
   const link=make('a','manager-link','Review CV ↗');link.href='../cv.html?lang='+lang;q.append(link);
-  grid.append(p,q);content.append(metrics,grid);
+  grid.append(p,q);content.append(metrics,grid,validationPanel());
  }
  function collection(k){
   const p=panel(routes.find(r=>r[0]===k)[1]),bar=make('div','manager-filter'),search=make('input','manager-input');
@@ -401,6 +469,7 @@
   const expanded=new Set([...content.querySelectorAll('details[open] summary .manager-record-title small')].map(n=>n.textContent));
   content.replaceChildren();
   if(route==='overview')overview();
+  else if(route==='search')searchPage();
   else if(collections.includes(route))collection(route);
   else if(route==='profile'){for(const [heading,keys] of [['Identity',['firstName','lastName','role','location']],['Introduction',['headline','intro','summary','mobility']],['Contact',['email','phone','phoneDisplay']]]){const p=panel(heading);p.append(editFields(data.profile,keys));content.append(p);}}
   else if(route==='languages'){const p=panel('Language proficiency');p.append(editFields(data.languages,['summary']),visibilityEditor(data.languages,'languages'));content.append(p);}
@@ -410,13 +479,25 @@
   else if(route==='appearance')appearance();
   else if(route==='media')mediaLibrary();
   else if(route==='pages')pagesSettings();
-  else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));content.append(p,q);}
+  else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));const backup=panel('Content backup'),file=make('input','manager-input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import content backup');backup.append(make('p','manager-muted','Export the current content bundle, or import a compatible bundle into your unpublished draft. Media files are not included.'),action('Export content',()=>exportButton.click()),file,action('Import backup',async()=>{
+   const selected=file.files?.[0];if(!selected||selected.size>1200000){alert('Choose a JSON backup under 1.2 MB.');return;}
+   try{
+    const value=JSON.parse(await selected.text());
+    const paths=['data/portfolio.json','locales/fr.json','locales/en.json','locales/ar.json'];
+    if(value.schemaVersion!==1||!value.files||Object.keys(value.files).length!==4||!paths.every(k=>Object.hasOwn(value.files,k)))throw Error('Invalid backup bundle');
+    const imported=P.snapshot({revision:'0'.repeat(40),files:value.files});
+    const issues=[...E.validate(imported.data),...T.validateCatalogs(imported.catalogs,originalCatalogs)];
+    if(issues.length)throw Error(issues.slice(0,5).join('\n'));
+    if(!confirm('Replace your local draft with this backup? Nothing will be published yet.'))return;
+    data=E.clone(imported.data);catalogs=E.clone(imported.catalogs);changed();render();
+   }catch(e){alert('Cannot import backup: '+e.message);}
+  }));content.append(p,q,backup);}
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
  function navigate(){const hash=location.hash.slice(1);const next=routes.some(r=>r[0]===hash)?hash:'overview';if(route!==next){query='';filter='all';}route=next;render();}
  const menu=document.getElementById('manager-menu');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('is-open',open);});
- const headings={overview:'Workspace',experience:'Content',cv:'Publishing',media:'Design & settings'};
+ const headings={search:'Workspace',experience:'Content',cv:'Publishing',media:'Design & settings'};
  for(const r of routes){if(headings[r[0]])nav.append(make('p','manager-nav-heading',headings[r[0]]));const a=make('a','manager-nav-link');a.href='#'+r[0];a.append(icon(r[3]),make('span','',r[1]));a.addEventListener('click',()=>{nav.classList.remove('is-open');menu.setAttribute('aria-expanded','false');});nav.append(a);}
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
  window.addEventListener('hashchange',navigate);

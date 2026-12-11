@@ -28,6 +28,12 @@
   if(!revision(r.revision)||!Array.isArray(r.changed)||r.changed.some(p=>!paths.includes(p)))throw Error('Unverified publication result; reload before retrying');
   return r;
  }
+ async function uploadMedia(baseRevision,file){
+  if(!revision(baseRevision))throw Error('Reload the authenticated snapshot first');
+  const r=await request('media/upload',{method:'POST',headers:{'Content-Type':file.type,'X-Portfolio-Action':'upload-media','X-Portfolio-Revision':baseRevision},body:file});
+  if(!revision(r.revision)||!/^assets\/uploads\/[a-f0-9]{64}\.(png|jpg|webp|gif|mp4|webm)$/.test(r.path)||!['photo','video'].includes(r.type))throw Error('Unverified upload result. Reload before retrying.');
+  return r;
+ }
  async function history(){
   const r=await request('history');
   if(!revision(r.revision)||!Array.isArray(r.entries)||r.entries.some(e=>!revision(e.revision)||typeof e.message!=='string'||typeof e.date!=='string'||!Array.isArray(e.paths)||e.paths.some(p=>!paths.includes(p))))throw Error('Invalid history response');
@@ -49,5 +55,5 @@
   if(!pages.includes(page)||!languages.includes(lang))throw Error('Invalid preview route');
   const url=new URL('../'+page+'.html',base);url.searchParams.set('lang',lang);url.searchParams.set('preview','1');return url.href;
  }
- globalThis.PortfolioPublish={files,snapshot,connect,publish,history,version,rollback,previewUrl,pages,languages};
+ globalThis.PortfolioPublish={files,snapshot,connect,publish,uploadMedia,history,version,rollback,previewUrl,pages,languages};
 })();

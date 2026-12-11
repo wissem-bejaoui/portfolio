@@ -1,5 +1,6 @@
 /* Fixed repository and branch; never use client-supplied paths, repo or ref. */
 import {PATHS,validateBundle} from './schema.mjs';
+import {mediaType,uploadPath,base64} from './media.mjs';
 export const REPO='wissem-bejaoui/portfolio',BRANCH='v2';
 export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details;}}
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
@@ -69,5 +70,27 @@ export function githubClient(env,transport=(...args)=>globalThis.fetch(...args))
   await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
   return {revision:commit.sha,changed};
  }
- return {snapshot,publish,readFile,history,version,rollback};
+ async function upload(bytes,type,expected){
+  if(!sha(expected))throw new ApiError(400,'Invalid upload revision');
+  const path=await uploadPath(bytes,type);if(!path)throw new ApiError(415,'Unsupported or invalid media file');
+  const current=await head();if(current!==expected)throw new ApiError(409,'Branch changed. Reload before uploading.');
+  const parent=await api('/git/commits/'+current);
+  const blob=await api('/git/blobs','POST',{content:base64(bytes),encoding:'base64'});
+  if(!sha(blob.sha))throw new ApiError(502,'Invalid media blob');
+  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:[{path,mode:'100644',type:'blob',sha:blob.sha}]});
+  if(!sha(tree.sha))throw new ApiError(502,'Invalid media tree');
+  if(tree.sha===parent.tree.sha)return {path,revision:current,type:type.startsWith('video/')?'video':'photo',reused:true};
+  const commit=await api('/git/commits','POST',{message:'Add portfolio media '+path.split('/').pop().slice(0,12),tree:tree.sha,parents:[current]});
+  if(!sha(commit.sha))throw new ApiError(502,'Invalid media commit');
+  if(await head()!==current)throw new ApiError(409,'Branch changed while uploading. Reload before retrying.');
+  await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
+  return {path,revision:commit.sha,type:type.startsWith('video/')?'video':'photo',reused:false};
+ }
+ async function readMedia(path){
+  if(!mediaType(path))throw new ApiError(404,'Unknown media');
+  const r=await transport('https://api.github.com/repos/'+REPO+'/contents/'+path+'?ref='+BRANCH,{redirect:'manual',headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'portfolio-manager'}});
+  if(!r.ok)throw new ApiError(r.status===404?404:502,'Media unavailable');
+  return r;
+ }
+ return {snapshot,publish,readFile,history,version,rollback,upload,readMedia};
 }

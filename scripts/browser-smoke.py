@@ -78,6 +78,11 @@ try:
         assert page.locator(".manager-library-item iframe").count() == 0
         page.locator(".manager-more summary").click()
         page.locator("#reset-data").click()
+        page.goto(f"{base}/admin/index.html?lang=en#search")
+        page.get_by_role("searchbox", name="Search workspace").fill("Profile")
+        page.locator(".manager-search-result").first.wait_for()
+        page.goto(f"{base}/admin/index.html?lang=en#media")
+        assert page.get_by_role("button", name="Upload file", exact=True).is_disabled()
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")

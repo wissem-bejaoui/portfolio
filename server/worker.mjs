@@ -2,18 +2,22 @@ import {config,authenticate,begin,complete,clearFlow,clearSession,SignInError} f
 import {loginPage,errorCode} from './login.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
 import {PATHS} from './schema.mjs';
+import {MAX_UPLOAD,mediaType} from './media.mjs';
 const MAX=512000;
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
 const redirect=(location,cookies=[])=>{const headers=new Headers({...security,Location:location});for(const c of cookies)headers.append('Set-Cookie',c);return new Response(null,{status:303,headers});};
 const login=(error=false)=>new Response(loginPage(error),{headers:{...security,'Referrer-Policy':'same-origin','Content-Security-Policy':security['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://accounts.google.com"),'Content-Type':'text/html; charset=utf-8'}});
 const publicStyles=new Set(['/core/theme.js','/styles/theme.css','/styles/base.css','/styles/admin.css']);
-async function readBody(request){
+async function readBytes(request,max){
  if(!request.body)throw new ApiError(400,'Body required');
- if(Number(request.headers.get('Content-Length'))>MAX)throw new ApiError(413,'Payload too large');
+ if(Number(request.headers.get('Content-Length'))>max)throw new ApiError(413,'Payload too large');
  const reader=request.body.getReader(),chunks=[];let size=0;
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){await reader.cancel();throw new ApiError(413,'Payload too large');}chunks.push(value);}
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();throw new ApiError(413,'Payload too large');}chunks.push(value);}
  const all=new Uint8Array(size);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.byteLength;}
+ return all;
+}
+async function readBody(request){const all=await readBytes(request,MAX);
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all));}catch{throw new ApiError(400,'Invalid JSON');}
 }
 export function createHandler({verify=authenticate,client=githubClient}={}){
@@ -40,6 +44,33 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
    if(!signedIn&&!(publicStyles.has(path)&&['GET','HEAD'].includes(request.method))){
     if(request.method==='GET'&&(path==='/'||path==='/admin/'||path==='/admin/index.html'))return redirect('/auth/login');
     return json({error:'Authentication required'},401);
+   }
+   if(path==='/api/media/upload'&&request.method==='POST'){
+    if(request.headers.get('Origin')!==url.origin||request.headers.get('X-Portfolio-Action')!=='upload-media')return json({error:'Cross-origin or unconfirmed request'},403);
+    const type=request.headers.get('Content-Type')||'';
+    if(!['image/png','image/jpeg','image/webp','image/gif','video/mp4','video/webm'].includes(type))return json({error:'Unsupported media type'},415);
+    const bytes=await readBytes(request,MAX_UPLOAD);
+    return json(await client(env).upload(bytes,type,request.headers.get('X-Portfolio-Revision')));
+   }
+   if(path.startsWith('/assets/uploads/')&&['GET','HEAD'].includes(request.method)){
+    const file=path.slice(1),type=mediaType(file);
+    if(!type)return json({error:'Unknown media'},404);
+    const response=await client(env).readMedia(file);
+    const headers=new Headers({...security,'Content-Type':type,'Accept-Ranges':'bytes'});
+    const bytes=await readBytes(response,MAX_UPLOAD),total=bytes.byteLength;
+    const range=request.headers.get('Range');
+    if(request.method==='GET'&&range){
+     const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+     let start=0,end=total-1;
+     if(match&&(match[1]||match[2])){
+      if(match[1]){start=Number(match[1]);if(match[2])end=Math.min(end,Number(match[2]));}
+      else start=Math.max(0,total-Number(match[2]));
+     }else start=total;
+     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=total||end<start){headers.set('Content-Range','bytes */'+total);return new Response(null,{status:416,headers});}
+     headers.set('Content-Range','bytes '+start+'-'+end+'/'+total);headers.set('Content-Length',String(end-start+1));
+     return new Response(bytes.subarray(start,end+1),{status:206,headers});
+    }
+    headers.set('Content-Length',String(total));return new Response(request.method==='HEAD'?null:bytes,{headers});
    }
    if(path==='/api/session'&&request.method==='GET')return json({authenticated:true,repository:REPO,branch:BRANCH});
    if(path==='/api/snapshot'&&request.method==='GET')return json(await client(env).snapshot());
