@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash,randomBytes} from 'node:crypto';
+import {MAX_UPLOAD,identify,uploadPath,mediaType,base64} from '../server/media.mjs';
+import {metadata,changedSeo,rewriteMetadata,SEO_PAGES} from '../server/seo.mjs';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=','base64');
+test('real PNG signature and declared MIME',()=>{assert.equal(identify(png,'image/png'),'png');assert.equal(identify(png,'video/mp4'),null)});
+test('raw SVG and HTML denied',()=>{for(const s of ['<svg onload="alert(1)"></svg>','<html><script>alert(1)</script></html>']) assert.equal(identify(Buffer.from(s),'image/png'),null)});
+test('upload size cap',()=>assert.equal(identify(new Uint8Array(MAX_UPLOAD+1),'image/png'),null));
+test('native WebCrypto SHA-256 matches Node crypto',async()=>{const path=await uploadPath(png,'image/png');assert.equal(path,'assets/uploads/'+createHash('sha256').update(png).digest('hex')+'.png');assert.equal(await uploadPath(png,'image/png'),path);assert.equal(mediaType(path),'image/png')});
+test('base64 round trip at upload size cap',()=>{const bytes=randomBytes(MAX_UPLOAD);assert.equal(base64(bytes),bytes.toString('base64'));assert.deepEqual(Buffer.from(base64(bytes),'base64'),bytes)});
+test('immutable media path allowlist',()=>{for(const path of ['assets/uploads/../foo.png','assets/uploads/'+ 'a'.repeat(64)+'.svg','assets/uploads/'+ 'a'.repeat(64)+'.png?x=1']) assert.equal(mediaType(path),null)});
+const old={'data/portfolio.json':{settings:{},projects:[],profile:{firstName:{fr:'Test'},lastName:{fr:'Person'},summary:{fr:'Description'}}},'locales/fr.json':{'index.title':'Old','index.description':'Description'}};
+const newer=structuredClone(old);newer['data/portfolio.json'].settings.seo={index:{title:{fr:'Title < & "'},description:{fr:'Description > & "'}}};
+test('only modified SEO page affected, including rollback',()=>{assert.deepEqual(changedSeo(old,newer),['index']);assert.deepEqual(changedSeo(newer,old),['index']);assert.equal(SEO_PAGES.length,9)});
+test('SEO escapes markup and preserves body',()=>{const html='<html><head><title>Old</title><meta name="description" content="Old"></head><body>Body</body></html>';const r=rewriteMetadata(html,metadata(newer,'index'));assert.match(r,/<title>Title &lt; &amp; &quot;<\/title>/);assert.match(r,/Description &gt; &amp; &quot;/);assert.equal(r.split('</head>')[1],html.split('</head>')[1])});
+test('unexpected template rejected',()=>{assert.throws(()=>rewriteMetadata('<head><title>x</title></head>',{title:'x',description:'y'}));assert.throws(()=>rewriteMetadata('<head><title>x</title><title>y</title><meta name="description" content="x"></head>',{title:'x',description:'y'}))});
+test('unapproved SEO path rejected',()=>assert.throws(()=>metadata(old,'admin/index')));
