@@ -3,6 +3,7 @@ import {loginPage,errorCode} from './login.mjs';
 import {githubClient,ApiError,BRANCH,REPO} from './github.mjs';
 import {PATHS} from './schema.mjs';
 import {MAX_UPLOAD,mediaType} from './media.mjs';
+import {mediaResponse} from './media-response.mjs';
 const MAX=512000;
 const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...security,'Content-Type':'application/json; charset=utf-8'}});
@@ -56,21 +57,8 @@ export function createHandler({verify=authenticate,client=githubClient}={}){
     const file=path.slice(1),type=mediaType(file);
     if(!type)return json({error:'Unknown media'},404);
     const response=await client(env).readMedia(file);
-    const headers=new Headers({...security,'Content-Type':type,'Accept-Ranges':'bytes'});
-    const bytes=await readBytes(response,MAX_UPLOAD),total=bytes.byteLength;
-    const range=request.headers.get('Range');
-    if(request.method==='GET'&&range){
-     const match=/^bytes=(\d*)-(\d*)$/.exec(range);
-     let start=0,end=total-1;
-     if(match&&(match[1]||match[2])){
-      if(match[1]){start=Number(match[1]);if(match[2])end=Math.min(end,Number(match[2]));}
-      else start=Math.max(0,total-Number(match[2]));
-     }else start=total;
-     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=total||end<start){headers.set('Content-Range','bytes */'+total);return new Response(null,{status:416,headers});}
-     headers.set('Content-Range','bytes '+start+'-'+end+'/'+total);headers.set('Content-Length',String(end-start+1));
-     return new Response(bytes.subarray(start,end+1),{status:206,headers});
-    }
-    headers.set('Content-Length',String(total));return new Response(request.method==='HEAD'?null:bytes,{headers});
+    const bytes=await readBytes(response,MAX_UPLOAD);
+    return await mediaResponse(bytes,file,request,security);
    }
    if(path==='/api/session'&&request.method==='GET')return json({authenticated:true,repository:REPO,branch:BRANCH});
    if(path==='/api/snapshot'&&request.method==='GET')return json(await client(env).snapshot());

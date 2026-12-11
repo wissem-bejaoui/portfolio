@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {uploadPath} from '../server/media.mjs';
+import {mediaResponse} from '../server/media-response.mjs';
+const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1sAAAAASUVORK5CYII=','base64');
+const path=await uploadPath(bytes,'image/png'),url='https://test.example/'+path;
+const serve=(range,method='GET')=>mediaResponse(bytes,path,new Request(url,{method,headers:range?{Range:range}:{}}),{'Cache-Control':'no-store'});
+const body=async r=>Buffer.from(await r.arrayBuffer());
+test('verified full response retains security and content headers',async()=>{const r=await serve();assert.equal(r.status,200);assert.equal(r.headers.get('Content-Type'),'image/png');assert.equal(r.headers.get('Content-Length'),String(bytes.length));assert.equal(r.headers.get('Cache-Control'),'no-store');assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');assert.deepEqual(await body(r),bytes);});
+test('HEAD has full size and no body even with Range',async()=>{const r=await serve('bytes=0-7','HEAD');assert.equal(r.status,200);assert.equal(r.headers.get('Content-Length'),String(bytes.length));assert.equal((await body(r)).length,0);});
+test('bounded and open-ended ranges',async()=>{for(const [range,start,end] of [['bytes=0-7',0,7],['bytes=8-',8,bytes.length-1],['bytes=4-9999',4,bytes.length-1]]){const r=await serve(range);assert.equal(r.status,206);assert.equal(r.headers.get('Content-Range'),`bytes ${start}-${end}/${bytes.length}`);assert.deepEqual(await body(r),bytes.subarray(start,end+1));}});
+test('suffix ranges including suffix larger than file',async()=>{for(const n of [7,9999]){const r=await serve('bytes=-'+n);assert.equal(r.status,206);assert.deepEqual(await body(r),bytes.subarray(Math.max(0,bytes.length-n)));}});
+test('malformed, multiple and unsatisfiable ranges rejected',async()=>{for(const range of ['bytes=-0','bytes=-','bytes=9-3','bytes=9999-','bytes=0-1,3-4','bytes=0-999999999999999999999','bytes=-999999999999999999999','items=0-7']){const r=await serve(range);assert.equal(r.status,416,range);assert.equal(r.headers.get('Content-Range'),'bytes */'+bytes.length);assert.equal((await body(r)).length,0);}});
+test('changed bytes cannot be served under the original content hash',async()=>{const changed=Buffer.from(bytes);changed[25]^=1;await assert.rejects(mediaResponse(changed,path,new Request(url)),/integrity/);await assert.rejects(mediaResponse(bytes,path.replace(/\.png$/,'.mp4'),new Request(url)),/integrity/);});

@@ -57,3 +57,12 @@ test('upload and media read are authenticated; CSRF, MIME and size checks preced
  assert.equal((await allow(new Request(url,{headers:{Range:'bytes=999999-'}}),env)).status,416);
  assert.equal((await allow(new Request(env.ADMIN_ORIGIN+'/assets/uploads/bad.svg'),env)).status,404);
 });
+
+test('Worker refuses corrupted upstream media before serving any byte range',async()=>{
+ const path=await uploadPath(png,'image/png'),corrupt=png.slice();corrupt[25]^=1;
+ const handler=createHandler({verify:async()=>true,client:()=>({readMedia:async()=>new Response(corrupt)})});
+ for(const headers of [{},{Range:'bytes=0-7'}]){
+  const response=await handler(new Request(env.ADMIN_ORIGIN+'/'+path,{headers}),env);
+  assert.equal(response.status,502);assert.equal(response.headers.get('Content-Type'),'application/json; charset=utf-8');
+ }
+});
