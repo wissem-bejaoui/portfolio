@@ -24,5 +24,18 @@
   if(dirty&&!confirm('Reload from source and discard local changes?'))return null;
   return {discard:true};
  }
- globalThis.PortfolioDrafts={readArchive,archive,prepareReload};
+ class DraftConflictError extends Error{constructor(){super('Stored draft changed in another tab');this.name='DraftConflictError';}}
+ function replaceDraft(storage,key,expected,next){
+  const current=storage.getItem(key);
+  if(current!==expected)throw new DraftConflictError();
+  if(current!==next){if(next===null)storage.removeItem(key);else storage.setItem(key,next);}
+  return next;
+ }
+ function removeArchived(storage,key,entry){
+  const rows=readArchive(storage,key),encoded=JSON.stringify(entry);
+  const index=rows.findIndex(row=>JSON.stringify(row)===encoded);
+  if(index<0)return false;
+  rows.splice(index,1);storage.setItem(key,JSON.stringify(rows));return true;
+ }
+ globalThis.PortfolioDrafts={readArchive,archive,prepareReload,DraftConflictError,replaceDraft,removeArchived};
 })();

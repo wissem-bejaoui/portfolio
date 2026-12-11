@@ -60,26 +60,36 @@
  const translationFilters={scope:'content',group:'all',status:'all',query:''};
  const notice=document.querySelector('.manager-notice');
  const exportButton=document.getElementById('export-data'),resetButton=document.getElementById('reset-data');
- const draftKey='portfolio-manager-draft-v1',recoveryKey='portfolio-manager-recovery-v1';let draftSaved=false;
- function clearDraft(){try{localStorage.removeItem(draftKey);}catch{}draftSaved=false;}
+ const draftKey='portfolio-manager-draft-v1',recoveryKey='portfolio-manager-recovery-v1';let draftSaved=false,observedDraft=null;
+ function storageConflict(){conflict=true;draftSaved=false;message='Saved draft changed in another tab. Export or reload to preserve both versions.';}
+ function clearDraft(){
+  draftSaved=false;
+  try{observedDraft=D.replaceDraft(localStorage,draftKey,observedDraft,null);return true;}
+  catch(e){if(e instanceof D.DraftConflictError)storageConflict();else{conflict=true;message='Saved draft could not be cleared. Export or reload before continuing.';}return false;}
+ }
  function saveDraft(){
   if(!data||!original||busy||conflict)return;
   if(!dirty()){clearDraft();return;}
-  try{localStorage.setItem(draftKey,JSON.stringify({baseline:P.files(original,originalCatalogs),data,catalogs}));draftSaved=true;}catch{draftSaved=false;}
+  try{observedDraft=D.replaceDraft(localStorage,draftKey,observedDraft,JSON.stringify({baseline:P.files(original,originalCatalogs),data,catalogs}));draftSaved=true;}
+  catch(e){draftSaved=false;if(e instanceof D.DraftConflictError)storageConflict();}
  }
+ window.addEventListener('storage',event=>{
+  if(!data||!original||event.storageArea!==localStorage||!(event.key===draftKey||event.key===null))return;
+  try{if(localStorage.getItem(draftKey)!==observedDraft){storageConflict();status();}}catch{}
+ });
  function downloadBundle(bundle,name){
   const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const link=make('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function recoverDraft(){
   try{
-   const raw=localStorage.getItem(draftKey);if(raw===null)return;
+   const raw=localStorage.getItem(draftKey);observedDraft=raw;if(raw===null)return;
    const stored=JSON.parse(raw);
    if(!stored.data||!stored.catalogs||!stored.baseline)throw Error('Invalid stored draft');
    if(H.compare(stored.baseline,P.files(original,originalCatalogs)).length){
     // Preserve conflicting drafts separately; declining a download must never erase work.
     const bundle={schemaVersion:1,files:P.files(stored.data,stored.catalogs)};
     D.archive(localStorage,recoveryKey,bundle);
-    clearDraft();message='An earlier draft was archived. Open Settings / Recovered drafts to download it.';
+    if(clearDraft())message='An earlier draft was archived. Open Settings / Recovered drafts to download it.';
     return;
    }
    if(stored.data.schemaVersion===1&&stored.data.profile&&stored.data.settings&&stored.data.languages&&collections.every(k=>Array.isArray(stored.data[k])&&stored.data[k].every(r=>r&&typeof r==='object'))&&T.langs.every(l=>stored.catalogs[l]&&typeof stored.catalogs[l]==='object')){
@@ -91,14 +101,14 @@
  }
  function recoveryPanel(){
   const p=panel('Recovered drafts');let rows=[];
-  if(conflict)p.append(action('Download stored draft data',()=>{try{const raw=localStorage.getItem(draftKey);if(!raw){alert('No stored draft found.');return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-local-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{alert('Stored draft could not be read.');}}));
+  if(conflict)p.append(action('Download stored draft data',()=>{try{const raw=localStorage.getItem(draftKey);if(raw===null){alert('No stored draft found.');return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-local-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{alert('Stored draft could not be read.');}}));
   try{rows=D.readArchive(localStorage,recoveryKey);}
   catch{p.append(make('p','manager-muted','Recovery archive cannot be read. Browser storage was not changed.'));return p;}
   if(!rows.length){p.append(make('p','manager-muted','No conflicting drafts archived on this device.'));return p;}
   rows.forEach((entry,i)=>{
    const row=make('div','manager-cv-row'),actions=make('div','manager-edit-actions');
    row.append(make('span','',new Date(entry.date).toLocaleString()));
-   actions.append(action('Download',()=>downloadBundle(entry.bundle,'portfolio-recovered-'+(i+1)+'.json')),action('Remove',()=>{if(!confirm('Permanently remove this recovered draft?'))return;try{const next=rows.filter((_,j)=>j!==i);localStorage.setItem(recoveryKey,JSON.stringify(next));render();}catch{alert('Unable to update recovery archive.');}}));
+   actions.append(action('Download',()=>downloadBundle(entry.bundle,'portfolio-recovered-'+(i+1)+'.json')),action('Remove',()=>{if(!confirm('Permanently remove this recovered draft?'))return;try{D.removeArchived(localStorage,recoveryKey,entry);render();}catch{alert('Unable to update recovery archive.');}}));
    row.append(actions);p.append(row);
   });return p;
  }
