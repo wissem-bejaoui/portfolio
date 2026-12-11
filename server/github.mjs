@@ -1,6 +1,7 @@
 /* Fixed repository and branch; never use client-supplied paths, repo or ref. */
 import {PATHS,validateBundle} from './schema.mjs';
 import {mediaType,uploadPath,base64} from './media.mjs';
+import {SEO_PAGES,metadata,changedSeo,rewriteMetadata} from './seo.mjs';
 export const REPO='wissem-bejaoui/portfolio',BRANCH='v2';
 export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details;}}
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
@@ -12,14 +13,15 @@ export function githubClient(env,transport=(...args)=>globalThis.fetch(...args))
   return r.json();
  }
  async function head(){const d=await api('/git/ref/heads/'+BRANCH);if(!sha(d.object?.sha))throw new ApiError(502,'Invalid GitHub ref');return d.object.sha;}
- async function readFile(path,revision=BRANCH){
-   if(!PATHS.includes(path))throw new ApiError(404,'Unknown content file');
+ async function readText(path,revision){
+   if(!PATHS.includes(path)&&!SEO_PAGES.some(p=>path===p+'.html'))throw new ApiError(404,'Unknown content file');
    const d=await api('/contents/'+path+'?ref='+revision);
    if(d.encoding!=='base64'||typeof d.content!=='string'||!Number.isInteger(d.size)||d.size<0||d.size>300000)throw new ApiError(502,'Invalid repository content');
    const bytes=Uint8Array.from(atob(d.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
    if(bytes.byteLength!==d.size)throw new ApiError(502,'Repository file size mismatch');
-   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
  }
+ async function readFile(path,revision=BRANCH){if(!PATHS.includes(path))throw new ApiError(404,'Unknown content file');return JSON.parse(await readText(path,revision));}
  async function snapshotAt(revision){
   const files=Object.fromEntries(await Promise.all(PATHS.map(async path=>[path,await readFile(path,revision)])));
   return {revision,files};
@@ -63,7 +65,13 @@ export function githubClient(env,transport=(...args)=>globalThis.fetch(...args))
   const changed=PATHS.filter(p=>JSON.stringify(files[p])!==JSON.stringify(current.files[p]));
   if(!changed.length)return {revision:current.revision,changed:[]};
   const parent=await api('/git/commits/'+current.revision);
-  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:changed.map(path=>({path,mode:'100644',type:'blob',content:JSON.stringify(files[path],null,2)+'\n'}))});
+  const entries=changed.map(path=>({path,mode:'100644',type:'blob',content:JSON.stringify(files[path],null,2)+'\n'}));
+  for(const page of changedSeo(current.files,files)){
+   const path=page+'.html',old=await readText(path,current.revision);let content;
+   try{content=rewriteMetadata(old,metadata(files,page));}catch{throw new ApiError(422,'Unexpected HTML metadata template: '+page);}
+   if(content!==old)entries.push({path,mode:'100644',type:'blob',content});
+  }
+  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:entries});
   const commit=await api('/git/commits','POST',{message,tree:tree.sha,parents:[current.revision]});
   if(!sha(commit.sha))throw new ApiError(502,'Invalid GitHub commit');
   if(await head()!==current.revision)throw new ApiError(409,'Branch changed while publishing. Reload and retry.');

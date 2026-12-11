@@ -26,7 +26,7 @@
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const icon=path=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('class','manager-icon');el.setAttribute('aria-hidden','true');el.innerHTML=path;return el;};
  let data,original,catalogs,originalCatalogs,lang='fr',route='overview',filter='all',query='';
- const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory,V=window.PortfolioPresentation;
+ const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory,V=window.PortfolioPresentation,S=window.PortfolioSchema;
  let revision=null,busy=false,conflict=false,connection='local',message='';
  const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
  const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
@@ -48,7 +48,7 @@
   const summary=changes.slice(0,8).map(c=>c.path).join('\n');
   if(!confirm('Publish '+changes.length+' changed field(s)?\n\n'+summary+(changes.length>8?'\n…':'')+'\n\nYour website content will be updated.'))return;busy=true;message='Publishing…';status();
   try{const result=await P.publish(revision,submitted);revision=result.revision;original=E.clone(submitted['data/portfolio.json']);originalCatalogs=Object.fromEntries(T.langs.map(l=>[l,E.clone(submitted['locales/'+l+'.json'])]));data=E.clone(original);catalogs=E.clone(originalCatalogs);message=result.changed.length?'Committed to v2 · '+revision.slice(0,7)+' · Site deployment may take time.':'No content changes to publish.';}
-  catch(e){conflict=true;message=(e.status===409?'Conflict: GitHub changed. ':e.status===401||e.status===403?'Session expired. ':'Publication not confirmed. ')+(e.message||'Request failed')+' Export your changes before reloading.';if(e.details?.length)message+=' '+e.details.slice(0,3).join('; ');}
+  catch(e){conflict=e.status!==422;message=(e.status===422?'Validation failed. ':e.status===409?'Conflict: GitHub changed. ':e.status===401||e.status===403?'Session expired. ':'Publication not confirmed. ')+(e.message||'Request failed')+' Export your changes before reloading.';if(e.details?.length)message+=' '+e.details.slice(0,3).join('; ');}
   finally{busy=false;render();}
  });
  const translationFilters={scope:'content',group:'all',status:'all',query:''};
@@ -77,13 +77,13 @@
   }catch{clearDraft();}
  }
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
- const errors=()=>[...E.validate(data),...T.validateCatalogs(catalogs,originalCatalogs)];
- function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy||!!issues.length;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ const errors=()=>{try{return S.validateBundle(draftFiles(),P.files(original,originalCatalogs));}catch{return ['Invalid draft structure'];}};
+ function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
  document.querySelectorAll('.manager-more-menu button').forEach(button=>button.addEventListener('click',()=>{button.closest('details').open=false;}));
  document.getElementById('manager-validation').addEventListener('click',()=>goTo('overview'));
  function changed(){if(!conflict)message='';status();}
  window.addEventListener('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
- exportButton.addEventListener('click',()=>{const next=E.normalize(data);const issues=[...E.validate(next),...T.validateCatalogs(catalogs,originalCatalogs)];if(issues.length){alert(issues.join('\n'));return;}const bundle={schemaVersion:1,files:{'data/portfolio.json':next,...Object.fromEntries(T.langs.map(l=>['locales/'+l+'.json',catalogs[l]]))}};const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download='portfolio-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='Change bundle exported (data + FR/EN/AR). Nothing has been published.';});
+ exportButton.addEventListener('click',()=>{const next=E.clone(data);if(errors().length&&!confirm('Export this unfinished draft? It may require corrections before import or publication.'))return;const bundle={schemaVersion:1,files:{'data/portfolio.json':next,...Object.fromEntries(T.langs.map(l=>['locales/'+l+'.json',catalogs[l]]))}};const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download='portfolio-changes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice.textContent='Change bundle exported (data + FR/EN/AR). Nothing has been published.';});
  resetButton.addEventListener('click',()=>{if(dirty()&&confirm('Discard all local changes?')){data=E.clone(original);catalogs=E.clone(originalCatalogs);if(!conflict)message='';render();}});
  try {const saved=localStorage.getItem('portfolio-language');if(['fr','en','ar'].includes(saved))lang=saved;}catch{}
  const fromUrl=new URLSearchParams(location.search).get('lang');
@@ -224,7 +224,7 @@
    const up=action('↑',()=>move(-1)),down=action('↓',()=>move(1));up.disabled=i===0;down.disabled=i===nav.length-1;up.setAttribute('aria-label','Move page up');down.setAttribute('aria-label','Move page down');buttons.append(up,down);line.append(name,buttons);p.append(line);
   }
   const seo=panel('Page metadata');
-  seo.append(make('p','manager-muted','Set title and description in the selected language. Blank values use the existing translations. Metadata updates in the browser; static HTML metadata is unchanged.'));
+  seo.append(make('p','manager-muted','Set title and description in the selected language. Blank values use the existing translations. French metadata also updates the static HTML during Publish. EN and AR metadata update in the browser.'));
   for(const page of Object.keys(V.presets)){
    const section=make('details','manager-record'),summary=make('summary','',page==='index'?'Home':page.toUpperCase()),body=make('div','manager-record-body');
    for(const [key,max] of [['title',120],['description',320]]){
@@ -479,7 +479,7 @@
  }
  function history(){
   const p=panel('Version history'),list=make('div','manager-list'),detail=make('div','manager-history-detail');
-  p.append(make('p','manager-muted','Recent content commits on v2. Restoring creates a new commit with the selected version’s four content files only. Code and Git history are preserved.'));
+  p.append(make('p','manager-muted','Recent content commits on v2. Restoring creates a new content commit and regenerates affected French metadata. Code and Git history are preserved.'));
   content.append(p);p.append(list);
   if(connection!=='connected'||!revision){list.append(make('p','manager-empty','Connect through the protected Admin service to access history.'));return;}
   const openedRevision=revision;
@@ -498,7 +498,7 @@
     const old=P.files(v.data,v.catalogs),changes=H.compare(P.files(original,originalCatalogs),old);
     detail.append(make('p','manager-muted',changes.length+' changed fields / records'));
     const actions=make('div','manager-edit-actions');
-    actions.append(action('Preview version',()=>{if(!valid())return;previewFiles=old;pageSelect.value='cv';langSelect.value=lang;dialog.showModal();previewNavigate();}));
+    actions.append(action('Preview version',()=>{if(!valid())return;previewFiles=old;previewProject=null;pageSelect.value='index';langSelect.value=lang;dialog.showModal();previewNavigate();}));
     const restore=action('Restore version',async()=>{
      if(!valid()||conflict||!changes.length)return;
      if(dirty()){alert('Publish or discard your local changes before restoring.');return;}
@@ -536,6 +536,7 @@
     info.append(make('h3','',entry.message||'Content update'),make('small','',entry.revision.slice(0,7)+' · '+(entry.date?new Date(entry.date).toLocaleString():'Unknown date')),make('p','manager-muted',entry.paths.join(' · ')));
     const button=action('Compare',()=>inspect(entry,item));button.setAttribute('aria-expanded','false');
     if(entry.revision===result.revision)info.append(make('span','manager-chip is-on','Current version'));
+    else if(entry===result.entries[0])info.append(make('span','manager-chip','Latest listed content version'));
     item.append(info,button);list.append(item);
    }
    if(!result.entries.length)list.append(make('p','manager-empty','No content versions found.'));
@@ -567,7 +568,7 @@
     const paths=['data/portfolio.json','locales/fr.json','locales/en.json','locales/ar.json'];
     if(value.schemaVersion!==1||!value.files||Object.keys(value.files).length!==4||!paths.every(k=>Object.hasOwn(value.files,k)))throw Error('Invalid backup bundle');
     const imported=P.snapshot({revision:'0'.repeat(40),files:value.files});
-    const issues=[...E.validate(imported.data),...T.validateCatalogs(imported.catalogs,originalCatalogs)];
+    const issues=S.validateBundle(value.files,P.files(original,originalCatalogs));
     if(issues.length)throw Error(issues.slice(0,5).join('\n'));
     if(!confirm('Replace your local draft with this backup? Nothing will be published yet.'))return;
     data=E.clone(imported.data);catalogs=E.clone(imported.catalogs);changed();render();

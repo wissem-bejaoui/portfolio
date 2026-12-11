@@ -95,7 +95,7 @@ function mockGitHub({changedHead=false}={}){
   const path=new URL(url).pathname.replace('/repos/wissem-bejaoui/portfolio','');
   calls.push({path,method:init.method,body:init.body?JSON.parse(init.body):null});
   if(path==='/git/ref/heads/v2')return Response.json({object:{sha:changedHead&&++reads>1?other:parent}});
-  if(path.startsWith('/contents/')){const p=path.slice(10);const b=Buffer.from(JSON.stringify(files[p]));return Response.json({encoding:'base64',content:b.toString('base64'),size:b.length});}
+  if(path.startsWith('/contents/')){const p=path.slice(10);const b=p.endsWith('.html')?Buffer.from('<html><head><title>Old</title><meta name="description" content="Old"></head><body>Current code</body></html>'):Buffer.from(JSON.stringify(files[p]));return Response.json({encoding:'base64',content:b.toString('base64'),size:b.length});}
   if(path==='/git/commits/'+parent)return Response.json({tree:{sha:'d'.repeat(40)}});
   if(path==='/git/trees')return Response.json({sha:'e'.repeat(40)});
   if(path==='/git/commits')return Response.json({sha:next});
@@ -159,4 +159,16 @@ test('Workers-compatible outbound mode blocks redirects without forwarding crede
  });
  await assert.rejects(client.snapshot(),e=>e.status===502&&e.message==='Unexpected GitHub redirect');
  assert.equal(calls,1);
+});
+
+test('French SEO changes publish only generated metadata and content atomically',async()=>{
+ const {client,parent,calls}=mockGitHub(),edited=copy(files);
+ edited[PATHS[0]].settings.seo={index:{title:{fr:'Studio <example> & "design"'},description:{fr:'A & B'}}};
+ const result=await client.publish({baseRevision:parent,files:edited});
+ assert.deepEqual(result.changed,[PATHS[0]]);
+ const entries=calls.find(c=>c.path==='/git/trees').body.tree;
+ assert.deepEqual(entries.map(x=>x.path),[PATHS[0],'index.html']);
+ assert.match(entries[1].content,/Studio &lt;example&gt; &amp; &quot;design&quot;/);
+ assert.match(entries[1].content,/<body>Current code<\/body>/);
+ assert.equal(calls.filter(c=>c.method==='PATCH').length,1);
 });

@@ -86,3 +86,7 @@ Six coordinated design templates (Professional, Creative, Photographer, Video ed
 ### Custom blocks and motion studio
 
 The Page builder supports up to 20 ordered text, media, HTTPS action and animated illustration blocks per supported public page, plus project-specific blocks. Blocks appear after native page content and use localized text, shared media validation and the existing draft/preview/publish flow. Motion styles are orbit, bars and wave with an allowlisted accent and 2–20-second cycle; SVG is generated from known elements and honors reduced motion. No arbitrary markup, CSS or scripts are accepted. Static HTML SEO generation remains pending.
+
+### Shared validation and static metadata
+
+Browser and Worker now import the same strict content schema. Validation includes the combined JSON publication limit. Unfinished drafts may be exported for safekeeping (valid content is still required for import/publish). French SEO changes, including removal of overrides, update only the existing title and description tags in approved public HTML pages, atomically with content. Rollback regenerates metadata from restored content using the current HTML template, not historical code. English and Arabic remain runtime metadata; no language-specific static HTML or social cards are generated. No arbitrary HTML write path is exposed.

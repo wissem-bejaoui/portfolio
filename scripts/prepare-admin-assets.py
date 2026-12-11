@@ -46,7 +46,7 @@ for raw in tracked:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
     copied.add(raw)
-required = pages | content_files | {"admin/index.html", "admin/app.js", "core/data.js", "core/i18n.js", "core/preview.js", "styles/theme.css"}
+required = pages | content_files | {"admin/index.html", "admin/app.js", "admin/schema.js", "core/presentation.js", "core/data.js", "core/i18n.js", "core/preview.js", "styles/theme.css"}
 if not required.issubset(copied):
     raise SystemExit("Missing browser files: " + ", ".join(sorted(required - copied)))
 print(f"Admin assets prepared: {len(copied)} tracked files")

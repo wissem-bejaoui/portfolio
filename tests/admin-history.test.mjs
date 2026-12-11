@@ -9,7 +9,7 @@ const files=Object.fromEntries(await Promise.all(PATHS.map(async p=>[p,JSON.pars
 const previous=JSON.parse(JSON.stringify(files));previous['locales/fr.json']['nav.index']='Accueil ancien';
 const head='a'.repeat(40),old='b'.repeat(40),next='c'.repeat(40);
 const env={ADMIN_ORIGIN:'https://test.example',GOOGLE_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-only',SESSION_SECRET:'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',GITHUB_TOKEN:'test'};
-function mock({status='ahead',moved=false,incompatible=false}={}){
+function mock({status='ahead',moved=false,incompatible=false,seo=false}={}){
  const calls=[];let heads=0;
  const transport=async(url,options)=>{
   const u=new URL(url),path=u.pathname.replace('/repos/wissem-bejaoui/portfolio',''),body=options.body?JSON.parse(options.body):null;
@@ -19,7 +19,8 @@ function mock({status='ahead',moved=false,incompatible=false}={}){
   if(path.startsWith('/compare/'))return Response.json({status});
   if(path.startsWith('/contents/')){
    const p=path.slice(10),historical=u.searchParams.get('ref')===old;
-   const value=historical?previous[p]:files[p];
+   if(p.endsWith('.html')){const b=Buffer.from('<html><head><title>Current</title><meta name="description" content="Current"></head><body>New code</body></html>');return Response.json({encoding:'base64',content:b.toString('base64'),size:b.length});}
+   const value=historical?JSON.parse(JSON.stringify(previous[p])):files[p];if(seo&&historical&&p===PATHS[0])value.settings.seo={index:{title:{fr:'Old SEO title'}}};
    if(incompatible&&historical&&p==='data/portfolio.json')return Response.json({encoding:'base64',content:Buffer.from('{}').toString('base64'),size:2});
    const b=Buffer.from(JSON.stringify(value));return Response.json({encoding:'base64',content:b.toString('base64'),size:b.length});
   }
@@ -62,4 +63,13 @@ test('compare tracks record order, field updates, additions and removals',async(
  const context={};vm.createContext(context);vm.runInContext(await readFile(new URL('../admin/history.js',import.meta.url),'utf8'),context);
  const changes=context.PortfolioHistory.compare({x:[{id:'a',title:'old'},{id:'b'}]},{x:[{id:'c'},{id:'a',title:'new'}]});
  for(const path of ['x / order','x / a / title','x / b','x / c'])assert.ok(changes.some(c=>c.path===path));
+});
+
+test('rollback regenerates SEO from restored data without restoring historical code',async()=>{
+ const {client,calls}=mock({seo:true});
+ await client.rollback({baseRevision:head,targetRevision:old});
+ const entries=calls.find(c=>c.path==='/git/trees').body.tree;
+ const html=entries.find(x=>x.path==='index.html');
+ assert.match(html.content,/<title>Old SEO title<\/title>/);
+ assert.match(html.content,/<body>New code<\/body>/);
 });

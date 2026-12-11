@@ -114,6 +114,9 @@ try:
         page.locator("#close-preview").click()
         page.locator(".manager-more summary").click()
         page.locator("#reset-data").click()
+        page.goto(f"{base}/admin/index.html?lang=en#pages")
+        page.get_by_text("Page metadata", exact=True).wait_for()
+        assert page.evaluate("Boolean(window.PortfolioSchema)")
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")

@@ -58,7 +58,7 @@
           if(entry.id==='about')section.append(make('p','',d.profile.summary));
           if(entry.id==='projects'||entry.id==='skills'||entry.id==='experience'){
             const rows=d[entry.id].filter(r=>visible(r,'website')).slice(0,6),grid=element('div','builder-home-grid');
-            for(const row of rows){const r=entry.id==='projects'?projectRecord(row,d):row,card=element('article','card');if(entry.id==='projects'){const cover=V.media(r).find(m=>['photo','svg'].includes(m.type));if(cover){const img=V.node(cover);if(img)card.append(img);}}card.append(make('h3','',r.title),make('p','',entry.id==='projects'?prefer(r.subtitle,r.description):r.description));if(entry.id==='projects')card.append(link(r.page||'projects.html?project='+encodeURIComponent(r.id),tr('projects.a.text.1','View project')));grid.append(card);}
+            for(const row of rows){const r=entry.id==='projects'?projectRecord(row,d):row,card=element('article','card');if(entry.id==='projects'){const cover=V.media(r).find(m=>['photo','svg'].includes(m.type));if(cover){const img=V.node(cover);if(img)card.append(img);}}card.append(make('h3','',r.title),make('p','',entry.id==='projects'?prefer(r.subtitle,r.description):r.description));if(entry.id==='projects')card.append(link(/^(cnc|n8n)\.html$/.test(r.page||'')?r.page:'projects.html?project='+encodeURIComponent(r.id),tr('projects.a.text.1','View project')));grid.append(card);}
             if(!rows.length)continue;
             section.append(grid,link(entry.id+'.html',tr('nav.'+entry.id,headings[entry.id][lang])));
           }
