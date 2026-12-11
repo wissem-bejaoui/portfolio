@@ -170,3 +170,6 @@ body.manager-login{display:grid;place-items:center;min-height:100svh;padding:24p
 .manager-translation-section>summary{text-transform:capitalize;font-weight:650}
 
 .manager-block-editor{display:grid;gap:10px;padding:12px 0;min-width:0}.manager-block-editor .manager-record{margin-block:5px}.manager-block-editor .manager-record>summary{padding:10px;cursor:pointer}.manager-motion-preview{max-width:520px}.manager-block-editor input[type=range]{width:100%}
+
+.manager-media-row>*{min-width:0}.manager-header nav{flex-wrap:wrap}.manager-panel,.manager-record-body{overflow-wrap:anywhere}
+@media(max-width:390px){.manager-global-actions .manager-button,.manager-global-actions .primary{padding-inline:9px}.manager-preview-toolbar{padding:8px;gap:5px}.manager-preview-toolbar strong{flex-basis:100%}}

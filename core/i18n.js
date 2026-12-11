@@ -64,6 +64,7 @@
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
     if(window.PortfolioData.render(records,lang,dictionary)===false)return;
     window.PortfolioPresentation?.renderBlocks(records,page,lang);
+    window.PortfolioPresentation?.localizeMedia(lang);
     document.getElementById('portfolio-load-notice')?.remove();
     updateLinks(lang);
     try {

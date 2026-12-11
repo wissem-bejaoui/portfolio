@@ -124,6 +124,33 @@ try:
         page.locator("#manager-title").filter(has_text="Profile").wait_for()
         page.goto(f"{base}/admin/index.html?lang=en#settings")
         page.get_by_role("heading", name="Recovered drafts", exact=True).wait_for()
+        # Use an isolated public-page fixture; never write repository content.
+        fixture = json.loads(json.dumps(data))
+        fixture["projects"] = [{
+            "id": "qa-generic-project",
+            "title": {"fr":"Projet test","en":"QA project","ar":"مشروع اختبار"},
+            "shortName": {"fr":"Test","en":"Test","ar":"اختبار"},
+            "description": {"fr":"Démo","en":"Demo","ar":"عرض"},
+            "visibility": {"website":True,"cv":False},
+            "image":"","page":"","mediaLayout":"carousel",
+            "media":[{"type":"link","src":"https://example.test/demo"}]
+        }]
+        page.route("**/data/portfolio.json", lambda route: route.fulfill(json=fixture))
+        page.goto(f"{base}/projects.html?lang=en")
+        page.wait_for_function("document.documentElement.dataset.contentReady === 'true'")
+        demo = page.locator(".portfolio-external-link")
+        assert demo.inner_text() == "Open live demo"
+        assert demo.get_attribute("href") == "https://example.test/demo"
+        page.locator('[data-language="ar"]').click()
+        page.wait_for_function("document.documentElement.lang === 'ar'")
+        assert demo.inner_text() == "فتح العرض"
+        assert demo.get_attribute("href") == "https://example.test/demo"
+        assert "project=qa-generic-project" in page.locator(".focus-copy a").get_attribute("href")
+        page.unroute("**/data/portfolio.json")
+        page.goto(f"{base}/admin/index.html?lang=en#projects")
+        page.locator(".manager-record").first.wait_for()
+        page.set_viewport_size({"width": 320, "height": 700})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), "Manager mobile overflow"
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")

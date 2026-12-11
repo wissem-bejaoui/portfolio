@@ -77,7 +77,7 @@
         location.replace(url.href);
         return false;
       }
-      if(project.media!==undefined&&window.PortfolioPresentation){
+      if((project.media!==undefined||project.mediaLayout!==undefined)&&window.PortfolioPresentation){
         const article=document.getElementById(page);
         if(article&&!article.querySelector('.portfolio-media-gallery')){
           const gallery=window.PortfolioPresentation.gallery(project);
@@ -134,6 +134,7 @@
       // Language changes update the existing preview nodes, preserving the selected project and SVG playback.
       if(host.dataset.dataReady==='true'){
         host.querySelector('legend').textContent=tr('projects.legend.text.1','Choisir un projet');
+        const empty=host.querySelector('.portfolio-empty');if(empty)empty.textContent=({fr:'Aucun projet à afficher.',en:'No projects to display.',ar:'لا توجد مشاريع للعرض.'})[lang];
         for(const r of rows){
           const id=safeId(r.id),label=host.querySelector('label[for="pick-'+id+'"]'),panel=document.getElementById('preview-'+id);
           if(!label||!panel)continue;
@@ -142,13 +143,17 @@
           const paragraphs=panel.querySelectorAll('.focus-copy p');
           if(paragraphs[0])paragraphs[0].textContent=L(r.subtitle)||L(r.description);
           if(paragraphs[1])paragraphs[1].textContent=L(r.description);
-          const a=panel.querySelector('a');
+          const a=panel.querySelector('.focus-copy a');
           if(a)a.textContent=tr('projects.a.text.1','Voir le projet').trim()+' '+(lang==='ar'?'←':'→');
         }
         return;
       }
       const legend=element('legend','sr',tr('projects.legend.text.1','Choisir un projet'));
       host.replaceChildren(legend);
+      if(!rows.length){
+        const empty=element('p','portfolio-empty',({fr:'Aucun projet à afficher.',en:'No projects to display.',ar:'لا توجد مشاريع للعرض.'})[lang]);
+        host.append(empty);host.dataset.dataReady='true';return;
+      }
       host.style.gridTemplateColumns='repeat('+Math.min(4,Math.max(1,rows.length))+',minmax(0,1fr))';
       const panels=[];
       for(const r of rows){

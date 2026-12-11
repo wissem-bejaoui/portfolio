@@ -35,7 +35,7 @@
  const draftFiles=()=>P.files(E.normalize(data),catalogs);
  function previewNavigate(){const url=new URL(P.previewUrl(pageSelect.value,langSelect.value,location.href));if(pageSelect.value==='projects'&&previewProject)url.searchParams.set('project',previewProject);frame.src=url.href;}
  previewButton.addEventListener('click',()=>openPreview(({profile:'index',additional:'cv',languages:'education',cv:'cv',appearance:'index'})[route]|| (P.pages.includes(route)?route:'index')));
- function openPreview(page,projectId=null){if(!data||busy||errors().length)return;previewFiles=draftFiles();previewProject=projectId;pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
+ function openPreview(page,projectId=null){if(!data||busy)return;if(errors().length){alert('Complete the required content before opening a preview. Use Review issues to locate missing fields.');return;}previewFiles=draftFiles();previewProject=projectId;pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
  pageSelect.addEventListener('change',()=>{previewProject=null;previewNavigate();});langSelect.addEventListener('change',previewNavigate);
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
@@ -369,7 +369,8 @@
   document.getElementById('open-website').href='../index.html?lang='+lang;
   document.getElementById('open-cv').href='../cv.html?lang='+lang;
  }
- function goTo(target,id,field){
+ function goTo(target,id,field,language){
+  if(T.langs.includes(language))lang=language;
   if(route!==target){query='';filter='all';route=target;window.history.pushState(null,'','#'+target);}
   else{query='';filter='all';}
   render();
@@ -381,6 +382,7 @@
  }
  function validationTarget(issue){
   const parts=issue.split(':')[0].split(' / '),group=parts[0].toLowerCase();
+  if(T.langs.includes(group))return {route:'translations',language:group,translationKey:parts[1]||''};
   if(group==='profile'||group==='languages')return {route:group,field:parts[1]==='display phone'?'phoneDisplay':parts[1]};
   if(collections.includes(group))return {route:group,id:parts[1],field:({'CV description':'cvDescription','short name':'shortName'})[parts[2]]||parts[2]};
   if(group==='page builder')return {route:'builder'};
@@ -411,7 +413,7 @@
   p.append(make('p','manager-muted',T.langs.map(l=>l.toUpperCase()+': '+coverage[l].complete+'/'+coverage[l].total).join(' · ')));
   if(!list.length){p.append(make('p','','Ready to publish.'));return p;}
   p.append(make('p','manager-muted',list.length+' issue(s) to review.'));
-  for(const issue of list.slice(0,30)){const target=validationTarget(issue),row=make('div','manager-cv-row');row.append(make('span','',issue),action('Review',()=>goTo(target.route,target.id,target.field)));p.append(row);}
+  for(const issue of list.slice(0,30)){const target=validationTarget(issue),row=make('div','manager-cv-row');row.append(make('span','',issue),action('Review',()=>{if(target.translationKey!==undefined){translationFilters.scope='interface';translationFilters.group='all';translationFilters.status='missing';translationFilters.query=target.translationKey;}goTo(target.route,target.id,target.field,target.language);}));p.append(row);}
   if(list.length>30)p.append(make('p','manager-muted','Resolve the first issues to reveal the remaining ones.'));
   return p;
  }
@@ -619,10 +621,14 @@
    let remote=null;
    remote=await P.connect();connection=remote?'connected':'local';
    document.getElementById('manager-signout').hidden=!remote;
-   if(remote){original=remote.data;originalCatalogs=remote.catalogs;revision=remote.revision;}
-   else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));revision=null;}
+   let nextData,nextCatalogs,nextRevision;
+   if(remote){nextData=remote.data;nextCatalogs=remote.catalogs;nextRevision=remote.revision;}
+   else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);nextData=records;nextCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));nextRevision=null;}
+   const incoming=P.files(nextData,nextCatalogs),issues=S.validateBundle(incoming,incoming);
+   if(issues.length)throw Error('Published content failed validation: '+issues[0]);
+   original=E.clone(nextData);originalCatalogs=E.clone(nextCatalogs);revision=nextRevision;
    data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;if(discard===true)clearDraft();else recoverDraft();
-  }catch(error){connection='blocked';if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
+  }catch(error){connection='blocked';if(data){message='Reload failed; existing local changes retained. '+(error.message||'');revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the connection and portfolio content.'),make('p','manager-muted',error.message||'Unable to load workspace'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
   finally{busy=false;content.setAttribute('aria-busy','false');if(data)navigate();}
  }
  document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(conflict&&!confirm('Sign out? Download any stored recovery data first if needed.'))||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){if(!conflict)clearDraft();original=E.clone(data);originalCatalogs=E.clone(catalogs);}});

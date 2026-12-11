@@ -173,3 +173,14 @@ test('editor does not throw on a null record; schema rejects missing baseline',(
  assert.ok(globalThis.PortfolioEditor.validate(updated).length);
  assert.ok(validateBundle(files,null).length);
 });
+
+test('media labels support all three languages and localize without replacing nodes',()=>{
+ const V=globalThis.PortfolioPresentation;
+ const link={dataset:{mediaText:'demo'}},button={dataset:{mediaText:'load'}},next={dataset:{mediaLabel:'next'},setAttribute(k,v){this[k]=v;}};
+ const doc={querySelectorAll:s=>s==='[data-media-text]'?[link,button]:[next]};
+ V.localizeMedia('ar',doc);
+ assert.equal(link.textContent,'فتح العرض');assert.equal(button.textContent,'تحميل الفيديو');assert.equal(next['aria-label'],'الوسائط التالية');
+ V.localizeMedia('en',doc);
+ assert.equal(link.textContent,'Open live demo');assert.equal(next['aria-label'],'Next media');
+ assert.equal(V.mediaLabel('video','fr'),'Vidéo du projet');
+});

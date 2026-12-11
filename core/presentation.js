@@ -87,6 +87,7 @@
   if(!validAnimation(a))return null;
   const ns='http://www.w3.org/2000/svg',el=(tag,attrs)=>{const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
   const svg=el('svg',{viewBox:'0 0 640 280',role:'img','aria-label':'Animated illustration',class:'portfolio-animation'});
+  svg.dataset.mediaLabel='illustration';svg.setAttribute('aria-label',mediaLabel('illustration',doc.documentElement.lang));
   svg.style.setProperty('--motion-duration',a.speed+'s');svg.style.setProperty('--motion-accent',animationColors[a.color]);
   svg.append(el('rect',{width:640,height:280,rx:18,class:'motion-bg'}));
   if(a.kind==='orbit'){
@@ -148,23 +149,36 @@
   return errors;
  }
  function media(r){return r.media!==undefined?r.media:(r.image?[{type:/\.svg$/i.test(r.image)?'svg':'photo',src:r.image}]:[]);}
+ const mediaLabels={
+  demo:{fr:'Ouvrir la démo',en:'Open live demo',ar:'فتح العرض'},
+  load:{fr:'Charger la vidéo',en:'Load video',ar:'تحميل الفيديو'},
+  video:{fr:'Vidéo du projet',en:'Project video',ar:'فيديو المشروع'},
+  previous:{fr:'Média précédent',en:'Previous media',ar:'الوسائط السابقة'},
+  next:{fr:'Média suivant',en:'Next media',ar:'الوسائط التالية'},
+  illustration:{fr:'Illustration animée',en:'Animated illustration',ar:'رسم متحرك'}
+ };
+ function mediaLabel(key,lang){return mediaLabels[key]?.[lang]||mediaLabels[key]?.en||'';}
+ function localizeMedia(lang,doc=document){
+  for(const el of doc.querySelectorAll('[data-media-text]'))el.textContent=mediaLabel(el.dataset.mediaText,lang);
+  for(const el of doc.querySelectorAll('[data-media-label]'))el.setAttribute('aria-label',mediaLabel(el.dataset.mediaLabel,lang));
+ }
  function node(m,doc=document){
   if(!source(m.src,m.type))return null;
   if(m.type==='link'){
-   const a=doc.createElement('a');a.className='portfolio-external-link';a.href=m.src;a.target='_blank';a.rel='noopener noreferrer';a.textContent={fr:'Ouvrir la démo',en:'Open live demo',ar:'فتح العرض'}[doc.documentElement.lang]||'Open live demo';return a;
+   const a=doc.createElement('a');a.className='portfolio-external-link';a.href=m.src;a.target='_blank';a.rel='noopener noreferrer';a.dataset.mediaText='demo';a.textContent=mediaLabel('demo',doc.documentElement.lang);return a;
   }
   if(m.type==='youtube'||m.type==='vimeo'){
    const url=embed(m.src,m.type),host=doc.createElement('div'),button=doc.createElement('button');
    host.className='portfolio-embed';button.className='primary';button.type='button';
-   button.textContent={fr:'Charger la vidéo',en:'Load video',ar:'تحميل الفيديو'}[doc.documentElement.lang]||'Load video';
-   host.resetVideo=()=>host.replaceChildren(button);
+   button.dataset.mediaText='load';button.textContent=mediaLabel('load',doc.documentElement.lang);
+   host.resetVideo=()=>{button.textContent=mediaLabel('load',doc.documentElement.lang);host.replaceChildren(button);};
    button.addEventListener('click',()=>{
     const frame=doc.createElement('iframe');frame.className='portfolio-media portfolio-embed-frame';frame.src=url;frame.title=m.type==='youtube'?'YouTube video':'Vimeo video';frame.referrerPolicy='strict-origin-when-cross-origin';frame.setAttribute('allow','encrypted-media; picture-in-picture; fullscreen');frame.setAttribute('allowfullscreen','');frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');host.replaceChildren(frame);
    });host.append(button);return host;
   }
   const el=doc.createElement(m.type==='video'?'video':'img');
   el.className='portfolio-media';el.src=assetRoot&&m.src.startsWith('assets/')?new URL(m.src,assetRoot).href:m.src;
-  if(m.type==='video'){el.controls=true;el.preload='none';el.playsInline=true;el.setAttribute('aria-label','Project video');}
+  if(m.type==='video'){el.controls=true;el.preload='none';el.playsInline=true;el.dataset.mediaLabel='video';el.setAttribute('aria-label',mediaLabel('video',doc.documentElement.lang));}
   else{el.alt='';el.loading='lazy';el.decoding='async';el.referrerPolicy='no-referrer';}
   return el;
  }
@@ -175,7 +189,7 @@
   for(const el of items)host.append(el);
   if(layout==='carousel'&&items.length>1){
    const controls=doc.createElement('div'),previous=doc.createElement('button'),next=doc.createElement('button'),count=doc.createElement('span');controls.className='portfolio-gallery-controls';
-   previous.type=next.type='button';previous.textContent='←';next.textContent='→';previous.setAttribute('aria-label','Previous media');next.setAttribute('aria-label','Next media');count.setAttribute('aria-live','polite');
+   previous.type=next.type='button';previous.textContent='←';next.textContent='→';previous.dataset.mediaLabel='previous';next.dataset.mediaLabel='next';previous.setAttribute('aria-label',mediaLabel('previous',doc.documentElement.lang));next.setAttribute('aria-label',mediaLabel('next',doc.documentElement.lang));count.setAttribute('aria-live','polite');
    let index=0;
    function select(delta){index=(index+delta+items.length)%items.length;items.forEach((el,i)=>{el.hidden=i!==index;if(el.hidden){if(el.tagName==='VIDEO')el.pause();el.resetVideo?.();}});count.textContent=(index+1)+' / '+items.length;}
    previous.addEventListener('click',()=>select(-1));next.addEventListener('click',()=>select(1));controls.append(previous,count,next);host.append(controls);select(0);
@@ -206,5 +220,5 @@
    }else img?.remove();
   }
  }
- globalThis.PortfolioPresentation={presets,types,themes,fonts,navPages,builtIn,brand,navigation,library,home,homeSections,cvSections,cvOrder,mediaLayouts,templates,applyTemplate,blockPages,blockTypes,animationKinds,animationColors,newBlock,validBlocks,animationNode,blockNode,renderBlocks,embed,source,background,config,validate,media,node,gallery,apply};
+ globalThis.PortfolioPresentation={presets,types,themes,fonts,navPages,builtIn,brand,navigation,library,home,homeSections,cvSections,cvOrder,mediaLayouts,templates,applyTemplate,blockPages,blockTypes,animationKinds,animationColors,newBlock,validBlocks,animationNode,blockNode,renderBlocks,mediaLabel,localizeMedia,embed,source,background,config,validate,media,node,gallery,apply};
 })();

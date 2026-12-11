@@ -94,3 +94,7 @@ Browser and Worker now import the same strict content schema. Validation include
 ### QA hardening
 
 Conflicting browser drafts are archived locally under Settings / Recovered drafts instead of being deleted when published content changes. Reload discards a draft only after a successful read. Recovery storage is device-local and subject to browser storage limits; no cloud backup is implied. Project selectors use up to four columns, gallery layouts retain their intended mobile grid, and homepage project cards may display video media when no image exists. Custom block headings require all three languages or no heading. Media entries can be reordered from the project editor.
+
+### Workspace loading and media localization QA
+
+Incoming snapshots are validated before replacing the editor baseline; failed reloads retain existing local changes. Project navigation no longer overwrites live-demo labels on language changes. Media button labels and accessibility names update without recreating existing project gallery players. Empty project lists render a translated message. Invalid drafts cannot be previewed until validation issues are resolved, with an explicit explanation when invoking a per-page preview.
