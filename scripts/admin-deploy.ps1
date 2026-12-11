@@ -100,12 +100,21 @@ try {
         }
         'Deploy' {
             Test-Checkout
-            Test-Portfolio
-            if (-not $Browser) {
-                if ((Read-Host 'Browser/PDF smoke test not run. Type DEPLOY to explicitly proceed') -cne 'DEPLOY') { throw 'Cancelled.' }
-            }
+            $deployCandidate = (& git rev-parse HEAD)
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve deployment candidate.' }
+            Test-ReleaseCandidate
             Confirm-Worker
+            Test-Checkout
+            Invoke-Checked -Command 'git' -Arguments @('fetch','--no-tags','origin','+refs/heads/v2:refs/remotes/origin/v2','+refs/heads/main:refs/remotes/origin/main')
+            $deployHead = (& git rev-parse HEAD)
+            if ($LASTEXITCODE -ne 0 -or $deployHead -ne $deployCandidate) { throw 'Checkout changed after validation. Re-run Deploy.' }
+            $deployRemote = (& git rev-parse refs/remotes/origin/v2)
+            if ($LASTEXITCODE -ne 0 -or $deployRemote -ne $deployCandidate) { throw 'Remote candidate changed after validation. Re-run Deploy.' }
+            & git merge-base --is-ancestor refs/remotes/origin/main HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'main diverged after validation. Review before deploying.' }
             Invoke-Checked -Command 'python' -Arguments @('scripts/prepare-admin-assets.py')
+            Test-Checkout
+            Write-Host "Deploying validated revision: $deployCandidate"
             Invoke-Wrangler -Arguments @('deploy','--config','wrangler.jsonc','--profile','portfolio')
             Write-Host 'Worker code deployed. Configure Google OAuth and secrets before use; do not assume it is ready.' -ForegroundColor Yellow
         }
