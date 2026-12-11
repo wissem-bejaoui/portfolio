@@ -26,7 +26,7 @@
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
  const icon=path=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('class','manager-icon');el.setAttribute('aria-hidden','true');el.innerHTML=path;return el;};
  let data,original,catalogs,originalCatalogs,lang='fr',route='overview',filter='all',query='';
- const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory,V=window.PortfolioPresentation,S=window.PortfolioSchema;
+ const E=window.PortfolioEditor,T=window.PortfolioTranslations,P=window.PortfolioPublish,H=window.PortfolioHistory,V=window.PortfolioPresentation,S=window.PortfolioSchema,D=window.PortfolioDrafts;
  let revision=null,busy=false,conflict=false,connection='local',message='';
  const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
  const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
@@ -40,7 +40,13 @@
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{previewFiles=null;previewProject=null;frame.src='about:blank';});
- reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){message='';load(true);}});
+ reloadButton.addEventListener('click',()=>{
+  if(busy||!data)return;
+  try{
+   const next=D.prepareReload({conflict,dirty:dirty(),confirm:text=>confirm(text),archiveCurrent:()=>D.archive(localStorage,recoveryKey,{schemaVersion:1,files:P.files(data,catalogs)})});
+   if(next){message='';load(next.discard);}
+  }catch{message='Reload canceled: current changes could not be archived. Export your changes before retrying.';status();}
+ });
  publishButton.addEventListener('click',async()=>{
   if(!revision||busy||conflict||!dirty()||errors().length)return;
   const submitted=draftFiles();
@@ -66,18 +72,13 @@
  }
  function recoverDraft(){
   try{
-   const raw=localStorage.getItem(draftKey);if(!raw)return;
+   const raw=localStorage.getItem(draftKey);if(raw===null)return;
    const stored=JSON.parse(raw);
    if(!stored.data||!stored.catalogs||!stored.baseline)throw Error('Invalid stored draft');
    if(H.compare(stored.baseline,P.files(original,originalCatalogs)).length){
     // Preserve conflicting drafts separately; declining a download must never erase work.
     const bundle={schemaVersion:1,files:P.files(stored.data,stored.catalogs)};
-    const saved=JSON.parse(localStorage.getItem(recoveryKey)||'[]');
-    if(!Array.isArray(saved))throw Error('Invalid recovery archive');
-    if(!saved.some(entry=>JSON.stringify(entry.bundle)===JSON.stringify(bundle))){
-     saved.push({date:new Date().toISOString(),bundle});
-     localStorage.setItem(recoveryKey,JSON.stringify(saved));
-    }
+    D.archive(localStorage,recoveryKey,bundle);
     clearDraft();message='An earlier draft was archived. Open Settings / Recovered drafts to download it.';
     return;
    }
@@ -91,7 +92,7 @@
  function recoveryPanel(){
   const p=panel('Recovered drafts');let rows=[];
   if(conflict)p.append(action('Download stored draft data',()=>{try{const raw=localStorage.getItem(draftKey);if(!raw){alert('No stored draft found.');return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-local-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{alert('Stored draft could not be read.');}}));
-  try{rows=JSON.parse(localStorage.getItem(recoveryKey)||'[]');if(!Array.isArray(rows))throw Error();}
+  try{rows=D.readArchive(localStorage,recoveryKey);}
   catch{p.append(make('p','manager-muted','Recovery archive cannot be read. Browser storage was not changed.'));return p;}
   if(!rows.length){p.append(make('p','manager-muted','No conflicting drafts archived on this device.'));return p;}
   rows.forEach((entry,i)=>{

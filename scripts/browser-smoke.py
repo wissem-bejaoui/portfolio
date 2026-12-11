@@ -124,6 +124,17 @@ try:
         page.locator("#manager-title").filter(has_text="Profile").wait_for()
         page.goto(f"{base}/admin/index.html?lang=en#settings")
         page.get_by_role("heading", name="Recovered drafts", exact=True).wait_for()
+        # A malformed saved draft must survive a reload, even with a clean editor.
+        page.evaluate("localStorage.setItem('portfolio-manager-draft-v1','{invalid draft')")
+        page.reload()
+        page.locator(".manager-notice").filter(has_text="Draft recovery failed").wait_for()
+        page.locator(".manager-more summary").click()
+        page.locator("#reload-data").click()
+        page.locator(".manager-notice").filter(has_text="Draft recovery failed").wait_for()
+        assert page.evaluate("localStorage.getItem('portfolio-manager-draft-v1')") == "{invalid draft"
+        page.evaluate("localStorage.removeItem('portfolio-manager-draft-v1')")
+        page.reload()
+        page.get_by_role("heading", name="Recovered drafts", exact=True).wait_for()
         # Use an isolated public-page fixture; never write repository content.
         fixture = json.loads(json.dumps(data))
         fixture["projects"] = [{

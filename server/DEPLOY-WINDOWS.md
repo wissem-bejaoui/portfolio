@@ -66,3 +66,5 @@ The browser gate also runs `scripts/preview-dom-smoke.py` against the actual pre
 Uploaded media delivery verifies the SHA-256 content-addressed filename and file signature before responding to GET or HEAD, including byte ranges. The Worker rejects corrupted upstream bytes with a generic 502; unsupported or unsatisfiable single ranges return 416. Range delivery still fetches and verifies the complete file (maximum 4 MiB), so live Worker CPU and video playback remain part of release QA.
 
 GitHub publication and upload recheck the current revision even for unchanged content or reused media. Parent/tree object IDs and ref-update acknowledgements must match the expected format/result; unconfirmed writes require reload before retrying. These checks do not change the publication branch or authorize automatic retries.
+
+Conflicting reloads preserve existing stored recovery data. If the in-memory editor has changes, it first archives a separate content bundle; if storage is full or the recovery archive is unreadable, reload is canceled and the user can export current changes. Normal explicitly confirmed discard is unchanged. Recovery files remain local and unencrypted.
