@@ -66,3 +66,17 @@ test('Worker refuses corrupted upstream media before serving any byte range',asy
   assert.equal(response.status,502);assert.equal(response.headers.get('Content-Type'),'application/json; charset=utf-8');
  }
 });
+
+test('duplicate media rechecks revision before reporting reuse',async()=>{
+ let reads=0;const calls=[];
+ const client=githubClient(env,async(url,options)=>{
+  const path=new URL(url).pathname.replace('/repos/wissem-bejaoui/portfolio','');calls.push({path,method:options.method});
+  if(path==='/git/ref/heads/v2')return Response.json({object:{sha:++reads===1?head:next}});
+  if(path==='/git/commits/'+head)return Response.json({tree:{sha:oldTree}});
+  if(path==='/git/blobs')return Response.json({sha:blob});
+  if(path==='/git/trees')return Response.json({sha:oldTree});
+  throw Error(path);
+ });
+ await assert.rejects(client.upload(png,'image/png',head),e=>e.status===409);
+ assert.equal(calls.some(c=>c.method==='PATCH'||c.path==='/git/commits'),false);
+});

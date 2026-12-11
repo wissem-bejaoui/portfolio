@@ -13,7 +13,11 @@ export function githubClient(env,transport=(...args)=>globalThis.fetch(...args))
   return r.json();
  }
  async function head(){const d=await api('/git/ref/heads/'+BRANCH);if(!sha(d.object?.sha))throw new ApiError(502,'Invalid GitHub ref');return d.object.sha;}
+ async function assertHead(expected){if(await head()!==expected)throw new ApiError(409,'Branch changed. Reload before retrying.');}
+ async function parentTree(revision){const commit=await api('/git/commits/'+revision);if(!sha(commit.tree?.sha))throw new ApiError(502,'Invalid GitHub parent tree');return commit.tree.sha;}
+ async function updateHead(expected,next){await assertHead(expected);const result=await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:next,force:false});if(result.object?.sha!==next)throw new ApiError(502,'Publication result unconfirmed. Reload before retrying.');}
  async function readText(path,revision){
+   if(revision!==BRANCH&&!sha(revision))throw new ApiError(400,'Invalid content revision');
    if(!PATHS.includes(path)&&!SEO_PAGES.some(p=>path===p+'.html'))throw new ApiError(404,'Unknown content file');
    const d=await api('/contents/'+path+'?ref='+revision);
    if(d.encoding!=='base64'||typeof d.content!=='string'||!Number.isInteger(d.size)||d.size<0||d.size>300000)throw new ApiError(502,'Invalid repository content');
@@ -63,35 +67,34 @@ export function githubClient(env,transport=(...args)=>globalThis.fetch(...args))
   const errors=validateBundle(files,current.files);
   if(errors.length)throw new ApiError(422,'Validation failed',errors.slice(0,100));
   const changed=PATHS.filter(p=>JSON.stringify(files[p])!==JSON.stringify(current.files[p]));
-  if(!changed.length)return {revision:current.revision,changed:[]};
-  const parent=await api('/git/commits/'+current.revision);
+  if(!changed.length){await assertHead(current.revision);return {revision:current.revision,changed:[]};}
+  const baseTree=await parentTree(current.revision);
   const entries=changed.map(path=>({path,mode:'100644',type:'blob',content:JSON.stringify(files[path],null,2)+'\n'}));
   for(const page of changedSeo(current.files,files)){
    const path=page+'.html',old=await readText(path,current.revision);let content;
    try{content=rewriteMetadata(old,metadata(files,page));}catch{throw new ApiError(422,'Unexpected HTML metadata template: '+page);}
    if(content!==old)entries.push({path,mode:'100644',type:'blob',content});
   }
-  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:entries});
+  const tree=await api('/git/trees','POST',{base_tree:baseTree,tree:entries});
+  if(!sha(tree.sha))throw new ApiError(502,'Invalid GitHub tree');
   const commit=await api('/git/commits','POST',{message,tree:tree.sha,parents:[current.revision]});
   if(!sha(commit.sha))throw new ApiError(502,'Invalid GitHub commit');
-  if(await head()!==current.revision)throw new ApiError(409,'Branch changed while publishing. Reload and retry.');
-  await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
+  await updateHead(current.revision,commit.sha);
   return {revision:commit.sha,changed};
  }
  async function upload(bytes,type,expected){
   if(!sha(expected))throw new ApiError(400,'Invalid upload revision');
   const path=await uploadPath(bytes,type);if(!path)throw new ApiError(415,'Unsupported or invalid media file');
   const current=await head();if(current!==expected)throw new ApiError(409,'Branch changed. Reload before uploading.');
-  const parent=await api('/git/commits/'+current);
+  const baseTree=await parentTree(current);
   const blob=await api('/git/blobs','POST',{content:base64(bytes),encoding:'base64'});
   if(!sha(blob.sha))throw new ApiError(502,'Invalid media blob');
-  const tree=await api('/git/trees','POST',{base_tree:parent.tree.sha,tree:[{path,mode:'100644',type:'blob',sha:blob.sha}]});
+  const tree=await api('/git/trees','POST',{base_tree:baseTree,tree:[{path,mode:'100644',type:'blob',sha:blob.sha}]});
   if(!sha(tree.sha))throw new ApiError(502,'Invalid media tree');
-  if(tree.sha===parent.tree.sha)return {path,revision:current,type:type.startsWith('video/')?'video':'photo',reused:true};
+  if(tree.sha===baseTree){await assertHead(current);return {path,revision:current,type:type.startsWith('video/')?'video':'photo',reused:true};}
   const commit=await api('/git/commits','POST',{message:'Add portfolio media '+path.split('/').pop().slice(0,12),tree:tree.sha,parents:[current]});
   if(!sha(commit.sha))throw new ApiError(502,'Invalid media commit');
-  if(await head()!==current)throw new ApiError(409,'Branch changed while uploading. Reload before retrying.');
-  await api('/git/refs/heads/'+BRANCH,'PATCH',{sha:commit.sha,force:false});
+  await updateHead(current,commit.sha);
   return {path,revision:commit.sha,type:type.startsWith('video/')?'video':'photo',reused:false};
  }
  async function readMedia(path){

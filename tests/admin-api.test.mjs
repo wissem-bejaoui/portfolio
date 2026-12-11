@@ -88,7 +88,7 @@ test('publish requires same origin, custom action and valid JSON',async()=>{
  assert.equal(called,0);
  assert.equal((await h(req(valid),env)).status,200);assert.equal(called,1);
 });
-function mockGitHub({changedHead=false}={}){
+function mockGitHub({changedHead=false,badParent=false,badTree=false,badAck=false}={}){
  const parent='a'.repeat(40),next='b'.repeat(40),other='c'.repeat(40),calls=[];let reads=0;
  const transport=async (url,init)=>{
   assert.equal(init.redirect,'manual');
@@ -96,10 +96,10 @@ function mockGitHub({changedHead=false}={}){
   calls.push({path,method:init.method,body:init.body?JSON.parse(init.body):null});
   if(path==='/git/ref/heads/v2')return Response.json({object:{sha:changedHead&&++reads>1?other:parent}});
   if(path.startsWith('/contents/')){const p=path.slice(10);const b=p.endsWith('.html')?Buffer.from('<html><head><title>Old</title><meta name="description" content="Old"></head><body>Current code</body></html>'):Buffer.from(JSON.stringify(files[p]));return Response.json({encoding:'base64',content:b.toString('base64'),size:b.length});}
-  if(path==='/git/commits/'+parent)return Response.json({tree:{sha:'d'.repeat(40)}});
-  if(path==='/git/trees')return Response.json({sha:'e'.repeat(40)});
+  if(path==='/git/commits/'+parent)return Response.json({tree:{sha:badParent?'invalid':'d'.repeat(40)}});
+  if(path==='/git/trees')return Response.json({sha:badTree?'invalid':'e'.repeat(40)});
   if(path==='/git/commits')return Response.json({sha:next});
-  if(path==='/git/refs/heads/v2')return Response.json({object:{sha:next}});
+  if(path==='/git/refs/heads/v2')return Response.json({object:{sha:badAck?other:next}});
   throw Error('Unexpected GitHub request '+path);
  };
  return {client:githubClient(env,transport),parent,next,calls};
@@ -171,4 +171,27 @@ test('French SEO changes publish only generated metadata and content atomically'
  assert.match(entries[1].content,/Studio &lt;example&gt; &amp; &quot;design&quot;/);
  assert.match(entries[1].content,/<body>Current code<\/body>/);
  assert.equal(calls.filter(c=>c.method==='PATCH').length,1);
+});
+
+test('no-op publication rechecks revision before reporting success',async()=>{
+ const a=mockGitHub();assert.deepEqual(await a.client.publish({baseRevision:a.parent,files}),{revision:a.parent,changed:[]});
+ assert.equal(a.calls.some(c=>c.method==='POST'||c.method==='PATCH'),false);
+ const b=mockGitHub({changedHead:true});await assert.rejects(b.client.publish({baseRevision:b.parent,files}),e=>e.status===409);
+ assert.equal(b.calls.some(c=>c.method==='POST'||c.method==='PATCH'),false);
+});
+test('malformed GitHub parent and tree cannot produce a ref update',async()=>{
+ const edited=copy(files);edited['locales/fr.json']['nav.index']='Accueil QA';
+ for(const options of [{badParent:true},{badTree:true}]){
+  const a=mockGitHub(options);await assert.rejects(a.client.publish({baseRevision:a.parent,files:edited}),e=>e.status===502);
+  assert.equal(a.calls.some(c=>c.method==='PATCH'||c.path==='/git/commits'&&c.method==='POST'),false);
+ }
+});
+test('wrong GitHub ref acknowledgement is not reported as successful publication',async()=>{
+ const a=mockGitHub({badAck:true}),edited=copy(files);edited['locales/fr.json']['nav.index']='Accueil QA';
+ await assert.rejects(a.client.publish({baseRevision:a.parent,files:edited}),e=>e.status===502&&e.message.includes('unconfirmed'));
+ assert.equal(a.calls.filter(c=>c.method==='PATCH').length,1);
+});
+test('content reader rejects arbitrary revision input before network access',async()=>{
+ const a=mockGitHub();await assert.rejects(a.client.readFile(PATHS[0],'main&path=secret'),e=>e.status===400);
+ assert.equal(a.calls.length,0);
 });
