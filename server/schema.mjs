@@ -19,11 +19,11 @@ export function validateBundle(files,baseline){
  const pf=['firstName','lastName','role','location','headline','intro','summary','mobility'],contact=['email','phone','phoneDisplay'];
  if(!exact(d.profile,[...pf,...contact])||pf.some(k=>!localized(d.profile[k]))||contact.some(k=>!str(d.profile[k])))return ['Invalid profile shape'];
  if(!exact(d.languages,['summary','visibility'])||!localized(d.languages.summary)||!vis(d.languages.visibility))return ['Invalid language shape'];
- if(!exact(d.settings,['experienceWebsiteOrder','experienceCvOrder','presentation','brand','navigation','mediaLibrary','seo']))return ['Invalid settings shape'];
+ if(!exact(d.settings,['experienceWebsiteOrder','experienceCvOrder','presentation','brand','navigation','mediaLibrary','seo','homeSections','cvOrder']))return ['Invalid settings shape'];
  for(const g of group){
   if(!Array.isArray(d[g])||d[g].length>200)return ['Invalid collection: '+g];
   for(const r of d[g]){
-   const common=['id','title','description','visibility'],extra=g==='experience'?['period','company','cvDescription']:g==='projects'?['shortName','subtitle','cvDescription','cvTitle','image','page','skillRef','media']:g==='additional'?[]:['cvDescription'];
+   const common=['id','title','description','visibility'],extra=g==='experience'?['period','company','cvDescription']:g==='projects'?['shortName','subtitle','cvDescription','cvTitle','image','page','skillRef','media','mediaLayout']:g==='additional'?[]:['cvDescription'];
    if(!exact(r,[...common,...extra])||!str(r.id)||!vis(r.visibility))return ['Invalid record shape: '+g];
    if(g==='projects'&&Object.hasOwn(r,'skillRef')&&(!str(r.skillRef)||!r.skillRef))return ['Invalid linked skill reference'];
    const linked=g==='projects'&&!!r.skillRef;

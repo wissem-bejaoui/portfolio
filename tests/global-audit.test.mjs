@@ -107,3 +107,39 @@ test('builder themes, navigation, reusable media and SEO share the strict public
  const media=copy(d);media[PATHS[0]].settings.mediaLibrary[0].src='https://evil.test/embed/dQw4w9WgXcQ';assert.ok(validateBundle(media,files).length);
  const seo=copy(d);seo[PATHS[0]].settings.seo.index.title.fr='x'.repeat(121);assert.ok(validateBundle(seo,files).length);
 });
+
+test('design templates preserve content and validate every preset',()=>{
+ const V=globalThis.PortfolioPresentation;
+ for(const key of Object.keys(V.templates)){
+  const updated=copy(files),d=updated[PATHS[0]],before=copy(d);
+  assert.equal(V.applyTemplate(d,key),true);
+  assert.deepEqual(d.profile,before.profile);
+  assert.deepEqual(d.projects,before.projects);
+  assert.deepEqual(d.skills,before.skills);
+  assert.deepEqual(validateBundle(updated,files),[]);
+  assert.equal(d.settings.homeSections.length,5);
+  assert.ok(d.settings.homeSections.every(x=>x.visible));
+ }
+ const updated=copy(files),d=updated[PATHS[0]];
+ assert.equal(V.applyTemplate(d,'__proto__'),false);
+ assert.deepEqual(updated,files);
+});
+test('home and CV section order, project gallery layout validate fail closed',()=>{
+ const V=globalThis.PortfolioPresentation,updated=copy(files),d=updated[PATHS[0]];
+ assert.ok(V.home(d).every(x=>!x.visible));
+ d.settings.homeSections=V.home(d).map(x=>({...x,visible:true})).reverse();
+ d.settings.cvOrder=[...V.cvSections].reverse();
+ d.projects[0].mediaLayout='carousel';
+ assert.deepEqual(validateBundle(updated,files),[]);
+ d.settings.cvOrder[0]=d.settings.cvOrder[1];assert.ok(validateBundle(updated,files).some(x=>x.includes('CV:')));
+ d.settings.cvOrder=[...V.cvSections];
+ d.settings.homeSections[0].id='unknown';assert.ok(validateBundle(updated,files).some(x=>x.includes('Page builder')));
+ d.settings.homeSections=V.home(files[PATHS[0]]);
+ d.projects[0].mediaLayout='script';assert.ok(validateBundle(updated,files).some(x=>x.includes('media layout')));
+});
+test('built-in SVG motion assets are tracked and have reduced motion CSS',async()=>{
+ for(const path of ['creative-motion','digital-product','photo-composition']){
+  const svg=await read('assets/animations/'+path+'.svg');
+  assert.match(svg,/prefers-reduced-motion/);assert.ok(!/<script\b|<foreignObject\b|\son\w+=/i.test(svg));
+ }
+});

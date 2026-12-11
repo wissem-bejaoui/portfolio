@@ -46,6 +46,28 @@
       document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a=>{a.href='https://wa.me/'+phone.slice(1);});
     }
     updateContact();
+    if(page==='index'&&window.PortfolioPresentation){
+      const V=window.PortfolioPresentation,main=document.querySelector('main');
+      if(main){
+        main.querySelector('#builder-home-sections')?.remove();
+        const host=element('div','builder-home-sections');host.id='builder-home-sections';
+        const headings={about:{fr:'À propos',en:'About',ar:'نبذة عني'},projects:{fr:'Projets sélectionnés',en:'Selected projects',ar:'مشاريع مختارة'},skills:{fr:'Compétences',en:'Skills',ar:'المهارات'},experience:{fr:'Expérience',en:'Experience',ar:'الخبرة'},contact:{fr:'Contact',en:'Contact',ar:'تواصل'}};
+        const link=(target,label)=>{const a=element('a','secondary',label);a.href=target;return a;};
+        for(const entry of V.home(d).filter(x=>x.visible)){
+          const section=element('section','builder-home-section');section.dataset.homeSection=entry.id;section.append(make('h2','',headings[entry.id]));
+          if(entry.id==='about')section.append(make('p','',d.profile.summary));
+          if(entry.id==='projects'||entry.id==='skills'||entry.id==='experience'){
+            const rows=d[entry.id].filter(r=>visible(r,'website')).slice(0,6),grid=element('div','builder-home-grid');
+            for(const row of rows){const r=entry.id==='projects'?projectRecord(row,d):row,card=element('article','card');if(entry.id==='projects'){const cover=V.media(r).find(m=>['photo','svg'].includes(m.type));if(cover){const img=V.node(cover);if(img)card.append(img);}}card.append(make('h3','',r.title),make('p','',entry.id==='projects'?prefer(r.subtitle,r.description):r.description));if(entry.id==='projects')card.append(link(r.page||'projects.html?project='+encodeURIComponent(r.id),tr('projects.a.text.1','View project')));grid.append(card);}
+            if(!rows.length)continue;
+            section.append(grid,link(entry.id+'.html',tr('nav.'+entry.id,headings[entry.id][lang])));
+          }
+          if(entry.id==='contact')section.append(link('contact.html',tr('nav.contact','Contact')));
+          host.append(section);
+        }
+        if(host.children.length)main.append(host);
+      }
+    }
     if(['cnc','n8n'].includes(page)){
       const project=d.projects.find(r=>r.id===page);
       if(!project||!visible(project,'website')){
@@ -131,7 +153,7 @@
         const id=safeId(r.id),input=element('input','focus-radio');input.type='radio';input.name='project';input.id='pick-'+id;input.value=id;input.setAttribute('aria-controls','preview-'+id);
         const label=make('label','',r.shortName);label.htmlFor=input.id;
         const panel=element('div','focus-panel');panel.id='preview-'+id;
-        if(window.PortfolioPresentation&&r.media!==undefined){const gallery=window.PortfolioPresentation.gallery(r);if(gallery.children.length)panel.append(gallery);}
+        if(window.PortfolioPresentation&&(r.media!==undefined||r.mediaLayout!==undefined)){const gallery=window.PortfolioPresentation.gallery(r);if(gallery.children.length)panel.append(gallery);}
         else if(/^assets\/[\w./-]+\.(?:svg|webp|png|jpe?g)$/i.test(r.image||'')&&!r.image.includes('..')){const img=element('img','focus-art');img.src=r.image;img.alt='';panel.append(img);}
         const copy=element('div','focus-copy');copy.append(make('h2','',r.title),element('p','',L(r.subtitle)||L(r.description)));
         if(/^(?:cnc|n8n)\.html$/.test(r.page||'')){const a=element('a','',tr('projects.a.text.1','Voir le projet')+' '+(lang==='ar'?'←':'→'));a.href=r.page;copy.append(a);}
@@ -145,8 +167,12 @@
       panels.forEach(({input})=>input.addEventListener('change',choose));choose();host.dataset.dataReady='true';
     }
     if(page==='cv'){
-      const sections=document.querySelectorAll('.cv-paper>.cv-section');
-      if(sections.length!==5)return;
+      const nodes=[...document.querySelectorAll('.cv-paper>.cv-section')];
+      if(nodes.length!==5)return;
+      const ids=['profile','skills','experience','education','projects'];
+      nodes.forEach((node,i)=>{if(!node.dataset.cvSection)node.dataset.cvSection=ids[i];});
+      const sections=ids.map(id=>nodes.find(n=>n.dataset.cvSection===id));
+      if(sections.some(n=>!n))return;
       const reset=i=>{const host=sections[i];host.hidden=false;host.querySelectorAll(':scope > :not(h2)').forEach(n=>n.remove());return host;};
       const skills=reset(1);
       for(const r of d.skills.filter(r=>visible(r,'cv')))skills.append(item(r.title,prefer(r.cvDescription,r.description)));
@@ -159,6 +185,7 @@
       const projects=reset(4);
       for(const r of d.projects.filter(r=>visible(r,'cv')).map(r=>projectRecord(r,d)))projects.append(item(prefer(r.cvTitle,r.title),prefer(r.cvDescription,r.description)));
       for(const host of [skills,exp,edu,projects])host.hidden=host.children.length===1;
+      if(d.settings.cvOrder&&window.PortfolioPresentation){const paper=document.querySelector('.cv-paper');for(const id of window.PortfolioPresentation.cvOrder(d)){const node=sections[ids.indexOf(id)];if(node)paper.append(node);}}
     }
   }
   window.PortfolioData={load,translations,render,local,visible,languages:langs};

@@ -16,6 +16,7 @@
   ['history','Version history','Review previous content versions and restore safely.','<path d="M3 12a9 9 0 1 0 3-7M3 4v5h5M12 7v5l3 2"/>'],
   ['media','Media library','Manage reusable images, animations, videos and demo links.','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 19 6-6 4 4 4-5 4 4"/>'],
   ['pages','Pages & SEO','Configure navigation and localized page metadata.','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'],
+  ['builder','Page builder','Choose a portfolio template and organize homepage sections.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>'],
   ['appearance','Appearance','Customize each page, layouts and background photos.','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18M10 3v12"/>'],
   ['settings','Settings','Review presentation and publication configuration.','<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>']
  ];
@@ -50,7 +51,7 @@
   catch(e){conflict=true;message=(e.status===409?'Conflict: GitHub changed. ':e.status===401||e.status===403?'Session expired. ':'Publication not confirmed. ')+(e.message||'Request failed')+' Export your changes before reloading.';if(e.details?.length)message+=' '+e.details.slice(0,3).join('; ');}
   finally{busy=false;render();}
  });
- const translationFilters={scope:'all',group:'all',status:'all',query:''};
+ const translationFilters={scope:'content',group:'all',status:'all',query:''};
  const notice=document.querySelector('.manager-notice');
  const exportButton=document.getElementById('export-data'),resetButton=document.getElementById('reset-data');
  const draftKey='portfolio-manager-draft-v1';let draftSaved=false;
@@ -141,6 +142,9 @@
  function mediaEditor(r){
   const host=make('section','manager-media-editor');
   host.append(make('h3','','Project media'),make('p','manager-muted','Use library items, direct HTTPS media, YouTube, Vimeo or a live demo link. Videos never autoplay.'));
+  const layouts=make('div','manager-layout-choices');
+  for(const value of V.mediaLayouts){const button=action(({stack:'Stacked',grid:'Grid',carousel:'Carousel'})[value],()=>{r.mediaLayout=value;for(const b of layouts.children)b.setAttribute('aria-pressed',String(b===button));changed();});button.setAttribute('aria-pressed',String((r.mediaLayout||'stack')===value));layouts.append(button);}
+  host.append(layouts);
   const list=make('div','manager-list');
   function ensure(){if(r.media===undefined)r.media=E.clone(V.media(r));return r.media;}
   function draw(){
@@ -234,6 +238,41 @@
   }
   content.append(p,seo);
  }
+ function orderEditor(items,labels,onChange,{visibility=false}={}){
+  const list=make('div','manager-list');
+  function draw(){
+   list.replaceChildren();
+   items.forEach((item,i)=>{
+    const line=make('div','manager-cv-row'),id=visibility?item.id:item,name=make('label','manager-check');
+    if(visibility){const box=make('input');box.type='checkbox';box.checked=item.visible;box.addEventListener('change',()=>{item.visible=box.checked;onChange(items);});name.append(box);}
+    name.append(document.createTextNode(labels[id]||id));
+    const buttons=make('div','manager-edit-actions');
+    const move=delta=>{const j=i+delta;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];onChange(items);draw();};
+    const up=action('↑',()=>move(-1)),down=action('↓',()=>move(1));up.disabled=i===0;down.disabled=i===items.length-1;up.setAttribute('aria-label','Move '+id+' up');down.setAttribute('aria-label','Move '+id+' down');buttons.append(up,down);line.append(name,buttons);list.append(line);
+   });
+  }draw();return list;
+ }
+ function builder(){
+  const p=panel('Portfolio templates');
+  p.append(make('p','manager-muted','Apply a coordinated visual preset. Your profile, projects, media and translations are preserved. Review your draft before publishing.'));
+  const names={professional:'Professional',creative:'Creative',photographer:'Photographer',video:'Video editor',developer:'Developer',minimal:'Minimal'};
+  const descriptions={professional:'Split hero · structured experience',creative:'Editorial type · featured projects',photographer:'Image gallery · monochrome',video:'Showcase · warm accent',developer:'Technical type · project grid',minimal:'Centered hero · compact content'};
+  const grid=make('div','manager-template-grid');
+  for(const [key,t] of Object.entries(V.templates)){
+   const card=make('article','manager-template-card'),thumb=make('div','manager-template-thumb');
+   thumb.dataset.template=key;thumb.append(make('span','template-mini-nav'),make('span','template-mini-title'),make('span','template-mini-line'),make('span','template-mini-button'),make('span','template-mini-image'));
+   card.append(thumb,make('h3','',names[key]),make('p','manager-muted',descriptions[key]),action('Use '+names[key],()=>{
+    if(!confirm('Apply '+names[key]+' design and homepage sections to your draft? Existing content will remain.'))return;
+    V.applyTemplate(data,key);changed();render();
+   }));grid.append(card);
+  }
+  p.append(grid);
+  const sections=panel('Homepage sections');
+  sections.append(make('p','manager-muted','Your hero stays at the top. Choose which sections appear beneath it and arrange them in your preferred order.'));
+  const names2={about:'About',projects:'Selected projects',skills:'Skills',experience:'Experience',contact:'Contact'};
+  sections.append(orderEditor(E.clone(V.home(data)),names2,items=>{data.settings.homeSections=E.clone(items);changed();},{visibility:true}),action('Preview homepage',()=>openPreview('index')));
+  content.append(p,sections);
+ }
  function appearance(){
   const brand=panel('Site theme'),settings=V.brand(data),themes=make('div','manager-layout-choices'),fonts=make('div','manager-layout-choices');
   const colors={graphite:'#649bff',emerald:'#6ee7b7',violet:'#c4b5fd',amber:'#fcd34d',rose:'#fda4af',mono:'#e2e8f0'};
@@ -281,6 +320,8 @@
   const parts=issue.split(':')[0].split(' / '),group=parts[0].toLowerCase();
   if(group==='profile'||group==='languages')return {route:group,field:parts[1]==='display phone'?'phoneDisplay':parts[1]};
   if(collections.includes(group))return {route:group,id:parts[1],field:({'CV description':'cvDescription','short name':'shortName'})[parts[2]]||parts[2]};
+  if(group==='page builder')return {route:'builder'};
+  if(group==='cv')return {route:'cv'};
   if(['appearance','media library','pages','seo'].includes(group))return {route:({'appearance':'appearance','media library':'media','pages':'pages','seo':'pages'})[group]};
   return {route:/^(fr|en|ar)$/.test(group)?'translations':'overview'};
  }
@@ -360,7 +401,8 @@
   let limit=25;
   function row(entry){
    const card=make('article','manager-translation-record'),head=make('div','manager-translation-head'),title=make('div');
-   title.append(make('h3','',labels[entry.label]||entry.label),make('p','manager-muted',entry.id));
+   const parts=entry.id.split('/'),record=entry.kind==='content'&&collections.includes(parts[0])?data[parts[0]].find(r=>r.id===parts[1]):null;
+   title.append(make('h3','',labels[entry.label]||entry.label),make('p','manager-muted',record?(local(record.title)||local(record.shortName)||parts[0]):entry.kind==='content'?parts[0]:entry.group));
    const badge=make('span','manager-chip');head.append(title,badge);
    const columns=make('div','manager-translation-grid');
    function update(){const missing=T.missing(entry);badge.textContent=missing.length?'Missing '+missing.map(l=>l.toUpperCase()).join(', '):T.active(entry)?'Complete':'Optional';badge.classList.toggle('is-on',T.active(entry)&&!missing.length);}
@@ -373,14 +415,17 @@
    card.append(head,columns);update();return card;
   }
   function draw(){
-   const matching=T.filter(rows,translationFilters);count.textContent=matching.length+' fields';list.replaceChildren(...matching.slice(0,limit).map(row));
+   const matching=T.filter(rows,translationFilters);count.textContent=matching.length+' fields';list.replaceChildren();
+   const groups=new Map();
+   for(const entry of matching.slice(0,limit)){if(!groups.has(entry.group))groups.set(entry.group,[]);groups.get(entry.group).push(entry);}
+   for(const [name,entries] of groups){const section=make('details','manager-record manager-translation-section'),summary=make('summary','',name+' · '+entries.length);section.open=translationFilters.group!=='all'||translationFilters.status==='missing';section.append(summary,...entries.map(row));list.append(section);}
    if(!matching.length)list.append(make('p','manager-empty','No matching translations.'));
    if(matching.length>limit)list.append(action('Show more ('+(matching.length-limit)+')',()=>{limit+=25;draw();}));
   }
   rebuildGroups();bar.append(search,scope,group,state,count);p.append(stats,bar,list);content.append(p);refreshStats();draw();
  }
  function cv(){
-  const p=panel('CV builder');p.append(make('p','manager-muted','Choose what belongs on your CV. Edit the source record once; the website and CV share the same content.'));
+  const p=panel('CV builder');const order=panel('CV section order');order.append(orderEditor(E.clone(V.cvOrder(data)),{profile:'Profile',skills:'Skills',experience:'Experience',education:'Education, languages & additional',projects:'Projects'},items=>{data.settings.cvOrder=E.clone(items);changed();}));content.append(order);p.append(make('p','manager-muted','Choose what belongs on your CV. Edit the source record once; the website and CV share the same content.'));
   const controls=make('div','manager-edit-actions'),link=make('a','manager-link','Open published CV ↗');link.href='../cv.html?lang='+lang;
   controls.append(action('Preview draft CV',()=>openPreview('cv')),link);p.append(controls);
   for(const k of collections){
@@ -477,6 +522,7 @@
   else if(route==='translations')translations();
   else if(route==='history')history();
   else if(route==='appearance')appearance();
+  else if(route==='builder')builder();
   else if(route==='media')mediaLibrary();
   else if(route==='pages')pagesSettings();
   else if(route==='settings'){const p=panel('Display settings');for(const k of ['experienceWebsiteOrder','experienceCvOrder']){const wrap=make('label','manager-edit-field'),sel=make('select','manager-select');wrap.append(make('span','manager-muted',labels[k]));for(const value of ['oldest-first','newest-first']){const o=make('option','',value);o.value=value;sel.append(o);}sel.value=data.settings[k];sel.addEventListener('change',()=>{data.settings[k]=sel.value;changed();});wrap.append(sel);p.append(wrap);}const q=panel('Publication');q.append(make('p','','Publication targets v2 only. Connection and validation status are shown above; no browser token is required.'));const backup=panel('Content backup'),file=make('input','manager-input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import content backup');backup.append(make('p','manager-muted','Export the current content bundle, or import a compatible bundle into your unpublished draft. Media files are not included.'),action('Export content',()=>exportButton.click()),file,action('Import backup',async()=>{
