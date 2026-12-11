@@ -151,6 +151,11 @@ try:
         page.locator(".manager-record").first.wait_for()
         page.set_viewport_size({"width": 320, "height": 700})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), "Manager mobile overflow"
+        # A copied preview URL must not silently display published content.
+        page.goto(f"{base}/index.html?preview=1&lang=en")
+        page.get_by_role("alert").filter(has_text="Draft preview unavailable").wait_for()
+        assert page.evaluate("PortfolioPreview.unavailable && !PortfolioPreview.active")
+        assert page.locator(".hero").count() == 0
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")
