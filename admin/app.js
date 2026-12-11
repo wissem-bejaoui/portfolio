@@ -30,16 +30,16 @@
  let revision=null,busy=false,conflict=false,connection='local',message='';
  const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
  const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
- let previewFiles=null;
+ let previewFiles=null,previewProject=null;
  window.PortfolioDraftPreview={read:caller=>dialog.open&&caller===frame.contentWindow&&previewFiles?E.clone(previewFiles):null};
  const draftFiles=()=>P.files(E.normalize(data),catalogs);
- function previewNavigate(){frame.src=P.previewUrl(pageSelect.value,langSelect.value,location.href);}
+ function previewNavigate(){const url=new URL(P.previewUrl(pageSelect.value,langSelect.value,location.href));if(pageSelect.value==='projects'&&previewProject)url.searchParams.set('project',previewProject);frame.src=url.href;}
  previewButton.addEventListener('click',()=>openPreview(({profile:'index',additional:'cv',languages:'education',cv:'cv',appearance:'index'})[route]|| (P.pages.includes(route)?route:'index')));
- function openPreview(page){if(!data||busy||errors().length)return;previewFiles=draftFiles();pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
- pageSelect.addEventListener('change',previewNavigate);langSelect.addEventListener('change',previewNavigate);
+ function openPreview(page,projectId=null){if(!data||busy||errors().length)return;previewFiles=draftFiles();previewProject=projectId;pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
+ pageSelect.addEventListener('change',()=>{previewProject=null;previewNavigate();});langSelect.addEventListener('change',previewNavigate);
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{previewFiles=null;frame.src='about:blank';});
+ dialog.addEventListener('close',()=>{previewFiles=null;previewProject=null;frame.src='about:blank';});
  reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){clearDraft();message='';load();}});
  publishButton.addEventListener('click',async()=>{
   if(!revision||busy||conflict||!dirty()||errors().length)return;
@@ -133,7 +133,7 @@
   const chevron=icon('<path d="m6 9 6 6 6-6"/>');chevron.classList.add('manager-chevron');
   s.append(name,chips(r),chevron);const b=make('div','manager-record-body');const keys=kind==='experience'?['title','company','period','description','cvDescription']:kind==='projects'?(r.skillRef?['shortName','subtitle','cvTitle','image']:['shortName','title','subtitle','description','cvDescription','cvTitle','image']):kind==='additional'?['title','description']:['title','description','cvDescription'];
   if(r.skillRef)b.append(make('p','manager-muted','Title and description are inherited from skill: '+r.skillRef));
-  b.append(editFields(r,kind==='projects'?keys.filter(k=>k!=='image'):keys));if(kind==='projects')b.append(mediaEditor(r));b.append(visibilityEditor(r,kind));
+  b.append(editFields(r,kind==='projects'?keys.filter(k=>k!=='image'):keys));if(kind==='projects'){b.append(mediaEditor(r),blockEditor(()=>r.blocks||[],items=>{r.blocks=items;changed();},'Project content blocks'),action('Preview project',()=>openPreview(r.page?r.page.replace('.html',''):'projects',r.page?null:r.id)));}b.append(visibilityEditor(r,kind));
   const actions=make('div','manager-edit-actions'),idx=data[kind].findIndex(x=>x.id===r.id);
   const up=action('↑ Move up',()=>{E.move(data,kind,r.id,-1);render();}),down=action('↓ Move down',()=>{E.move(data,kind,r.id,1);render();});up.disabled=idx===0;down.disabled=idx===data[kind].length-1;
   const del=action('Delete',()=>{if(!confirm('Delete this record from the local data?'))return;try{E.remove(data,kind,r.id);render();}catch(e){alert(e.message);}});del.classList.add('manager-danger');
@@ -252,6 +252,41 @@
    });
   }draw();return list;
  }
+ function blockEditor(read,write,heading='Custom blocks'){
+  const host=make('section','manager-block-editor'),list=make('div','manager-list'),picker=make('select','manager-select');
+  const names={text:'Text section',media:'Media',button:'Action button',animation:'Animated illustration'};
+  host.append(make('h3','',heading),make('p','manager-muted','Add sections below the existing content. Text follows the selected FR / EN / AR language.'));
+  picker.setAttribute('aria-label','Block type');for(const type of V.blockTypes){const o=make('option','',names[type]);o.value=type;picker.append(o);}
+  const add=action('Add block',()=>{const rows=read().slice();if(rows.length>=20)return;rows.push(V.newBlock(picker.value,'block-'+crypto.randomUUID()));write(rows);draw();list.lastElementChild.open=true;});
+  function draw(){
+   list.replaceChildren();const rows=read();add.disabled=rows.length>=20;
+   rows.forEach((block,i)=>{
+    const card=make('details','manager-record'),summary=make('summary','',names[block.type]+(block.title[lang]?' · '+block.title[lang]:'')),body=make('div','manager-record-body');
+    function commit(){write(rows);}
+    function field(label,value,fn,multi=false){const wrap=make('label','manager-edit-field'),input=make(multi?'textarea':'input','manager-input');wrap.append(make('span','manager-muted',label));input.value=value;input.maxLength=multi?4000:2000;input.dir=lang==='ar'?'rtl':'ltr';input.addEventListener('input',()=>{fn(input.value);commit();});wrap.append(input);body.append(wrap);return input;}
+    function select(label,values,value,fn){const wrap=make('label','manager-edit-field'),input=make('select','manager-select');wrap.append(make('span','manager-muted',label));for(const [key,name] of values){const option=make('option','',name);option.value=key;input.append(option);}input.value=value;input.addEventListener('change',()=>{fn(input.value);commit();});wrap.append(input);body.append(wrap);}
+    const visible=make('label','manager-check'),check=make('input');check.type='checkbox';check.checked=block.visible;check.addEventListener('change',()=>{block.visible=check.checked;commit();});visible.append(check,document.createTextNode('Show on website'));body.append(visible);
+    field(block.type==='button'?'Button label':'Heading (optional)',block.title[lang],v=>{block.title[lang]=v;summary.textContent=names[block.type]+(v?' · '+v:'');});
+    if(block.type==='text')field('Text',block.text[lang],v=>block.text[lang]=v,true);
+    if(block.type==='button')field('HTTPS destination',block.url,v=>block.url=v);
+    if(block.type==='media'){
+     select('Media type',V.types.map(x=>[x,x]),block.media.type,v=>block.media.type=v);
+     const url=field('Media URL',block.media.src,v=>block.media.src=v);
+     const items=V.library(data);select('Choose library item',[['','Choose…'],...items.map((m,j)=>[String(j),m.name])],'',v=>{if(v!==''){const m=items[Number(v)];block.media={type:m.type,src:m.src};commit();draw();list.children[i].open=true;}});
+    }
+    if(block.type==='animation'){
+     const preview=make('div','manager-motion-preview'),refresh=()=>{preview.replaceChildren();const n=V.animationNode(block.animation);if(n)preview.append(n);};
+     select('Animation style',V.animationKinds.map(x=>[x,x]),block.animation.kind,v=>{block.animation.kind=v;refresh();});
+     select('Accent color',Object.keys(V.animationColors).map(x=>[x,x]),block.animation.color,v=>{block.animation.color=v;refresh();});
+     const speed=make('label','manager-edit-field'),range=make('input'),caption=make('span','manager-muted','Cycle duration: '+block.animation.speed+' s');range.type='range';range.min='2';range.max='20';range.step='1';range.value=block.animation.speed;range.addEventListener('input',()=>{block.animation.speed=Number(range.value);caption.textContent='Cycle duration: '+range.value+' s';commit();refresh();});speed.append(caption,range);body.append(speed,preview);refresh();
+    }
+    const actions=make('div','manager-edit-actions'),move=delta=>{const j=i+delta;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];commit();draw();list.children[j].open=true;};
+    const up=action('↑ Move up',()=>move(-1)),down=action('↓ Move down',()=>move(1));up.disabled=i===0;down.disabled=i===rows.length-1;
+    actions.append(up,down,action('Remove',()=>{if(!confirm('Remove this block from the draft?'))return;rows.splice(i,1);commit();draw();}));body.append(actions);card.append(summary,body);list.append(card);
+   });
+  }
+  const controls=make('div','manager-edit-actions');controls.append(picker,add);host.append(controls,list);draw();return host;
+ }
  function builder(){
   const p=panel('Portfolio templates');
   p.append(make('p','manager-muted','Apply a coordinated visual preset. Your profile, projects, media and translations are preserved. Review your draft before publishing.'));
@@ -271,7 +306,7 @@
   sections.append(make('p','manager-muted','Your hero stays at the top. Choose which sections appear beneath it and arrange them in your preferred order.'));
   const names2={about:'About',projects:'Selected projects',skills:'Skills',experience:'Experience',contact:'Contact'};
   sections.append(orderEditor(E.clone(V.home(data)),names2,items=>{data.settings.homeSections=E.clone(items);changed();},{visibility:true}),action('Preview homepage',()=>openPreview('index')));
-  content.append(p,sections);
+  const blocks=panel('Custom page blocks');for(const page of V.blockPages){const details=make('details','manager-record'),summary=make('summary','',page==='index'?'Home':page.toUpperCase());const editor=blockEditor(()=>data.settings.blocks?.[page]||[],items=>{(data.settings.blocks??={})[page]=items;changed();},'Page content');details.append(summary,editor,action('Preview page',()=>openPreview(page)));blocks.append(details);}content.append(p,sections,blocks);
  }
  function appearance(){
   const brand=panel('Site theme'),settings=V.brand(data),themes=make('div','manager-layout-choices'),fonts=make('div','manager-layout-choices');
@@ -307,7 +342,7 @@
   document.getElementById('open-cv').href='../cv.html?lang='+lang;
  }
  function goTo(target,id,field){
-  if(route!==target){query='';filter='all';route=target;history.pushState(null,'','#'+target);}
+  if(route!==target){query='';filter='all';route=target;window.history.pushState(null,'','#'+target);}
   else{query='';filter='all';}
   render();
   const record=id?[...content.querySelectorAll('[data-record-id]')].find(x=>x.dataset.recordId===id):null;

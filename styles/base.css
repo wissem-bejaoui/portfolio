@@ -99,3 +99,16 @@ html[data-font=mono] body{font-family:ui-monospace,Consolas,monospace}
 .portfolio-gallery-controls{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px}
 .portfolio-gallery-controls button{font:inherit;min-width:44px;min-height:44px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer}
 @media(max-width:650px){.portfolio-media-gallery[data-media-layout=grid]{grid-template-columns:1fr}}
+
+#builder-custom-blocks{display:grid;gap:16px;padding-block:20px}
+.builder-custom-block{min-width:0;border-block-start:1px solid var(--border);padding-block:24px;overflow-wrap:anywhere}
+.builder-custom-block h2{font-size:clamp(1.4rem,3vw,2.2rem);margin-block-end:12px}
+.builder-custom-block p{white-space:pre-line;max-width:80ch;color:var(--muted)}
+.portfolio-animation{display:block;width:100%;max-width:720px;margin-inline:auto;--motion-accent:var(--accent);--motion-duration:6s}
+.motion-bg{fill:var(--stage)}.motion-guide{stroke:var(--border-strong)}.motion-fill{fill:var(--motion-accent)}.motion-center{fill:var(--raised);stroke:var(--motion-accent);stroke-width:2}
+.motion-orbit{transform-origin:320px 140px;animation:builder-orbit var(--motion-duration) linear infinite}
+.motion-bar{transform-box:fill-box;transform-origin:center bottom;animation:builder-bar var(--motion-duration) ease-in-out infinite alternate}
+.motion-bar[data-delay="1"]{animation-delay:-.6s}.motion-bar[data-delay="2"]{animation-delay:-1.2s}
+.motion-wave{stroke:var(--motion-accent);stroke-dasharray:30 12;animation:builder-wave var(--motion-duration) linear infinite}
+@keyframes builder-orbit{to{transform:rotate(360deg)}}@keyframes builder-bar{to{transform:scaleY(.38)}}@keyframes builder-wave{to{stroke-dashoffset:-84}}
+@media(prefers-reduced-motion:reduce){.motion-orbit,.motion-bar,.motion-wave{animation:none!important}}

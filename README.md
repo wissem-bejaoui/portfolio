@@ -82,3 +82,7 @@ Authenticated uploads accept raster PNG/JPEG/WebP/GIF and short MP4/WebM files u
 ### Page builder and design presets
 
 Six coordinated design templates (Professional, Creative, Photographer, Video editor, Developer, Minimal) update only draft presentation settings. Homepage sections can be shown/hidden and reordered beneath the hero; CV section order and project gallery stack/grid/carousel are configurable. Three prebuilt SVG motion assets are reusable in the media library. No arbitrary SVG source editor or user-authored executable code is enabled. All presets preserve portfolio records, media references and translations. Translation editing groups fields by section, with content as the default view.
+
+### Custom blocks and motion studio
+
+The Page builder supports up to 20 ordered text, media, HTTPS action and animated illustration blocks per supported public page, plus project-specific blocks. Blocks appear after native page content and use localized text, shared media validation and the existing draft/preview/publish flow. Motion styles are orbit, bars and wave with an allowlisted accent and 2–20-second cycle; SVG is generated from known elements and honors reduced motion. No arbitrary markup, CSS or scripts are accepted. Static HTML SEO generation remains pending.

@@ -102,6 +102,18 @@ try:
         page.locator("#close-preview").click()
         page.locator(".manager-more summary").click()
         page.locator("#reset-data").click()
+        page.goto(f"{base}/admin/index.html?lang=en#builder")
+        blocks = page.locator(".manager-panel").filter(has=page.get_by_role("heading", name="Custom page blocks", exact=True))
+        home = blocks.locator("details").filter(has=page.get_by_text("Home", exact=True)).first
+        home.locator("summary").first.click()
+        home.get_by_role("combobox", name="Block type").select_option("animation")
+        home.get_by_role("button", name="Add block", exact=True).click()
+        home.locator(".manager-motion-preview svg").wait_for()
+        home.get_by_role("button", name="Preview page", exact=True).click()
+        page.frame_locator("#preview-frame").locator("#builder-custom-blocks .portfolio-animation").wait_for()
+        page.locator("#close-preview").click()
+        page.locator(".manager-more summary").click()
+        page.locator("#reset-data").click()
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")

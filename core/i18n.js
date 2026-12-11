@@ -63,6 +63,7 @@
     if (description) description.content = custom?.description?.[lang]?.trim()||lookup(page+'.description',description.content);
     for (const button of document.querySelectorAll('[data-language]')) button.setAttribute('aria-pressed',String(button.dataset.language===lang));
     if(window.PortfolioData.render(records,lang,dictionary)===false)return;
+    window.PortfolioPresentation?.renderBlocks(records,page,lang);
     document.getElementById('portfolio-load-notice')?.remove();
     updateLinks(lang);
     try {

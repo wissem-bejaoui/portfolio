@@ -20,6 +20,8 @@
     group==='additional'?['title','description']:['title','description','cvDescription'];
    for(const k of fields)add(group,r.id,r,k,optionalFields.has(k)||(group==='additional'&&k==='title'));
   }
+  for(const [page,blocks] of Object.entries(data.settings?.blocks||{}))for(const block of blocks){add('page blocks',page+'/'+block.id,block,'title',block.type!=='button');if(block.type==='text')add('page blocks',page+'/'+block.id,block,'text');}
+  for(const project of data.projects)for(const block of project.blocks||[]){add('project blocks',project.id+'/'+block.id,block,'title',block.type!=='button');if(block.type==='text')add('project blocks',project.id+'/'+block.id,block,'text');}
   const keys=[...new Set(langs.flatMap(l=>localeKeys(catalogs[l]||{})))].sort();
   for(const key of keys)out.push({id:'interface/'+key,group:key.split('.')[0],kind:'interface',label:key,optional:false,get:l=>catalogs[l]?.[key]??'',set:(l,v)=>{catalogs[l][key]=v;}});
   return out;

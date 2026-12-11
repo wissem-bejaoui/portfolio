@@ -143,3 +143,17 @@ test('built-in SVG motion assets are tracked and have reduced motion CSS',async(
   assert.match(svg,/prefers-reduced-motion/);assert.ok(!/<script\b|<foreignObject\b|\son\w+=/i.test(svg));
  }
 });
+
+test('custom page and project blocks are validated, localized and safe',()=>{
+ const V=globalThis.PortfolioPresentation,updated=copy(files),d=updated[PATHS[0]];
+ const text=V.newBlock('text','block-text');text.text={fr:'Texte',en:'Text',ar:'نص'};
+ const animation=V.newBlock('animation','block-motion');
+ const button=V.newBlock('button','block-button');button.title={fr:'Voir',en:'View',ar:'عرض'};button.url='https://example.test/project';
+ d.settings.blocks={index:[text,animation,button]};
+ d.projects[0].blocks=[V.newBlock('animation','block-project')];
+ assert.deepEqual(validateBundle(updated,files),[]);
+ const bad=copy(updated);bad[PATHS[0]].settings.blocks.index[2].url='javascript:alert(1)';assert.ok(validateBundle(bad,files).length);
+ const unsafe=copy(updated);unsafe[PATHS[0]].projects[0].blocks[0].animation.color='url(https://evil.test)';assert.ok(validateBundle(unsafe,files).length);
+ const duplicate=copy(updated);duplicate[PATHS[0]].settings.blocks.index.push(text);assert.ok(validateBundle(duplicate,files).length);
+ const partial=copy(updated);partial[PATHS[0]].settings.blocks.index[0].text.ar='';assert.ok(validateBundle(partial,files).length);
+});
