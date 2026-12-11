@@ -18,11 +18,12 @@
   for(const k of groups){
    const ids=new Set();
    for(const r of d[k]){
+    if(!r||typeof r!=='object'||Array.isArray(r)){errors.push(k+': invalid record');continue;}
     const path=k+' / '+(r.id||'new');
     if(!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(r.id)||ids.has(r.id))errors.push(path+': invalid or duplicate ID');ids.add(r.id);
     visibility(r,path);
     const inherited=k==='projects'&&r.skillRef;
-    if(inherited&&!d.skills.some(s=>s.id===r.skillRef))errors.push(path+': missing linked skill');
+    if(inherited&&!d.skills.some(s=>s?.id===r.skillRef))errors.push(path+': missing linked skill');
     if(!inherited&&k!=='additional'&&!required(r.title))errors.push(path+' / title: FR, EN and AR required');
     if(k==='additional'&&!optional(r.title))errors.push(path+' / title: complete all languages or leave empty');
     if(!inherited&&!required(r.description))errors.push(path+' / description: FR, EN and AR required');

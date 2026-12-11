@@ -73,6 +73,7 @@
   const ids=new Set();
   for(const r of rows){
    if(!object(r)||typeof r.id!=='string'||!/^block-[a-z0-9-]{1,80}$/.test(r.id)||ids.has(r.id)||!blockTypes.includes(r.type)||typeof r.visible!=='boolean'||!localText(r.title))return false;
+   if(r.type!=='button'&&Object.values(r.title).some(x=>x.trim())&&!['fr','en','ar'].every(l=>r.title[l].trim()))return false;
    ids.add(r.id);const field={text:'text',media:'media',button:'url',animation:'animation'}[r.type];
    if(Object.keys(r).some(k=>!['id','type','visible','title',field].includes(k)))return false;
    if(r.type==='text'&&(!localText(r.text)||!['fr','en','ar'].every(l=>r.text[l].trim())))return false;
@@ -131,17 +132,17 @@
   }
   const settings=d.settings||{};
   if(settings.blocks!==undefined&&(!object(settings.blocks)||Object.entries(settings.blocks).some(([page,rows])=>!blockPages.includes(page)||!validBlocks(rows))))errors.push('Page builder: invalid custom blocks');
-  for(const r of d.projects||[])if(r.blocks!==undefined&&!validBlocks(r.blocks))errors.push('Projects / '+r.id+' / blocks: invalid custom blocks');
+  for(const r of d.projects||[])if(r&&r.blocks!==undefined&&!validBlocks(r.blocks))errors.push('Projects / '+r.id+' / blocks: invalid custom blocks');
   const br=settings.brand,lib=settings.mediaLibrary,nav=settings.navigation,seo=settings.seo;
   if(settings.homeSections!==undefined&&(!Array.isArray(settings.homeSections)||!validOrder(settings.homeSections.map(x=>x?.id),homeSections)||settings.homeSections.some(x=>!object(x)||Object.keys(x).some(k=>!['id','visible'].includes(k))||typeof x.visible!=='boolean')))errors.push('Page builder: invalid home sections');
   if(settings.cvOrder!==undefined&&!validOrder(settings.cvOrder,cvSections))errors.push('CV: invalid section order');
-  for(const r of d.projects||[])if(r.mediaLayout!==undefined&&!mediaLayouts.includes(r.mediaLayout))errors.push('Projects / '+r.id+' / media layout: invalid choice');
+  for(const r of d.projects||[])if(r&&r.mediaLayout!==undefined&&!mediaLayouts.includes(r.mediaLayout))errors.push('Projects / '+r.id+' / media layout: invalid choice');
   if(br!==undefined&&(!object(br)||Object.keys(br).some(k=>!['theme','font'].includes(k))||!themes.includes(br.theme)||!fonts.includes(br.font)))errors.push('Appearance: invalid theme or font');
   if(lib!==undefined&&(!Array.isArray(lib)||lib.length>100||lib.some(m=>!object(m)||Object.keys(m).some(k=>!['type','src','name'].includes(k))||!source(m.src,m.type)||typeof m.name!=='string'||!m.name.trim()||m.name.length>100)))errors.push('Media library: invalid entry');
   if(nav!==undefined&&(!Array.isArray(nav)||nav.length!==navPages.length||new Set(nav.map(x=>x?.page)).size!==navPages.length||nav.some(x=>!object(x)||Object.keys(x).some(k=>!['page','visible'].includes(k))||!navPages.includes(x.page)||typeof x.visible!=='boolean'||(x.page==='index'&&!x.visible))))errors.push('Pages: invalid navigation configuration');
   if(seo!==undefined&&(!object(seo)||Object.entries(seo).some(([page,v])=>!Object.hasOwn(presets,page)||!object(v)||Object.keys(v).some(k=>!['title','description'].includes(k))||Object.entries(v).some(([k,langs])=>!object(langs)||Object.keys(langs).some(l=>!['fr','en','ar'].includes(l))||Object.values(langs).some(x=>typeof x!=='string'||x.length>(k==='title'?120:320))))))errors.push('SEO: invalid localized metadata');
   for(const r of d.projects||[]){
-   if(r.media===undefined)continue;
+   if(!r||r.media===undefined)continue;
    if(!Array.isArray(r.media)||r.media.length>8||r.media.some(m=>!object(m)||Object.keys(m).some(k=>!['type','src'].includes(k))||!source(m.src,m.type)))errors.push('Projects / '+r.id+' / media: use up to 8 supported image, SVG or video URLs');
   }
   return errors;

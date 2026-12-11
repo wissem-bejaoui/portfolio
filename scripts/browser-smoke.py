@@ -117,6 +117,13 @@ try:
         page.goto(f"{base}/admin/index.html?lang=en#pages")
         page.get_by_text("Page metadata", exact=True).wait_for()
         assert page.evaluate("Boolean(window.PortfolioSchema)")
+        # Search navigation must open the real profile editor, not the overview.
+        page.goto(f"{base}/admin/index.html?lang=en#search")
+        page.get_by_role("searchbox", name="Search workspace").fill("Profile")
+        page.locator(".manager-search-result").filter(has=page.get_by_text("Profile", exact=True)).first.get_by_role("button", name="Open").click()
+        page.locator("#manager-title").filter(has_text="Profile").wait_for()
+        page.goto(f"{base}/admin/index.html?lang=en#settings")
+        page.get_by_role("heading", name="Recovered drafts", exact=True).wait_for()
         assert not errors, errors
         browser.close()
         print("PASS: 27 language/page checks, 9 mobile widths, 3 generated PDFs, booking flow and admin draft preview.")

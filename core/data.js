@@ -58,7 +58,7 @@
           if(entry.id==='about')section.append(make('p','',d.profile.summary));
           if(entry.id==='projects'||entry.id==='skills'||entry.id==='experience'){
             const rows=d[entry.id].filter(r=>visible(r,'website')).slice(0,6),grid=element('div','builder-home-grid');
-            for(const row of rows){const r=entry.id==='projects'?projectRecord(row,d):row,card=element('article','card');if(entry.id==='projects'){const cover=V.media(r).find(m=>['photo','svg'].includes(m.type));if(cover){const img=V.node(cover);if(img)card.append(img);}}card.append(make('h3','',r.title),make('p','',entry.id==='projects'?prefer(r.subtitle,r.description):r.description));if(entry.id==='projects')card.append(link(/^(cnc|n8n)\.html$/.test(r.page||'')?r.page:'projects.html?project='+encodeURIComponent(r.id),tr('projects.a.text.1','View project')));grid.append(card);}
+            for(const row of rows){const r=entry.id==='projects'?projectRecord(row,d):row,card=element('article','card');if(entry.id==='projects'){const cover=V.media(r).find(m=>['photo','svg'].includes(m.type))||V.media(r).find(m=>['video','youtube','vimeo'].includes(m.type));if(cover){const img=V.node(cover);if(img)card.append(img);}}card.append(make('h3','',r.title),make('p','',entry.id==='projects'?prefer(r.subtitle,r.description):r.description));if(entry.id==='projects')card.append(link(/^(cnc|n8n)\.html$/.test(r.page||'')?r.page:'projects.html?project='+encodeURIComponent(r.id),tr('projects.a.text.1','View project')));grid.append(card);}
             if(!rows.length)continue;
             section.append(grid,link(entry.id+'.html',tr('nav.'+entry.id,headings[entry.id][lang])));
           }
@@ -116,6 +116,8 @@
       const detailProject=detailId&&rows.find(r=>r.id===detailId);
       if(detailProject){
         document.documentElement.dataset.projectDetail='true';
+        document.title=L(detailProject.title)+' · '+L(d.profile.firstName)+' '+L(d.profile.lastName);
+        const meta=document.querySelector('meta[name="description"]');if(meta)meta.content=L(detailProject.description);
         if(host.dataset.dataReady==='detail'){
           const copy=host.querySelector('.focus-copy');
           copy.querySelector('h2').textContent=L(detailProject.title);
@@ -147,7 +149,7 @@
       }
       const legend=element('legend','sr',tr('projects.legend.text.1','Choisir un projet'));
       host.replaceChildren(legend);
-      host.style.gridTemplateColumns='repeat('+Math.max(1,rows.length)+',minmax(0,1fr))';
+      host.style.gridTemplateColumns='repeat('+Math.min(4,Math.max(1,rows.length))+',minmax(0,1fr))';
       const panels=[];
       for(const r of rows){
         const id=safeId(r.id),input=element('input','focus-radio');input.type='radio';input.name='project';input.id='pick-'+id;input.value=id;input.setAttribute('aria-controls','preview-'+id);

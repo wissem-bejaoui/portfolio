@@ -12,7 +12,7 @@ const optional=v=>v===null||v===undefined||localized(v);
 const vis=v=>exact(v,['website','cv'])&&typeof v.website==='boolean'&&typeof v.cv==='boolean';
 function validateBundle(files,baseline){
  const errs=[];
- if(!exact(files,PATHS)||PATHS.some(p=>!Object.hasOwn(files,p)))return ['Exactly four approved files are required'];
+ if(!exact(files,PATHS)||PATHS.some(p=>!Object.hasOwn(files,p))||!exact(baseline,PATHS)||PATHS.some(p=>!Object.hasOwn(baseline,p)))return ['Exactly four approved files are required'];
  for(const p of PATHS)if(new TextEncoder().encode(JSON.stringify(files[p],null,2)+'\n').length>300000)return ['Content file exceeds 300 KB: '+p];
  if(new TextEncoder().encode(JSON.stringify({baseRevision:'0'.repeat(40),files})).length>512000)return ['Combined content exceeds publication size limit'];
  const d=files[PATHS[0]],group=['experience','skills','education','projects','additional'];

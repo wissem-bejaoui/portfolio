@@ -157,3 +157,19 @@ test('custom page and project blocks are validated, localized and safe',()=>{
  const duplicate=copy(updated);duplicate[PATHS[0]].settings.blocks.index.push(text);assert.ok(validateBundle(duplicate,files).length);
  const partial=copy(updated);partial[PATHS[0]].settings.blocks.index[0].text.ar='';assert.ok(validateBundle(partial,files).length);
 });
+
+test('optional block titles are complete across FR EN AR or blank',()=>{
+ const V=globalThis.PortfolioPresentation,updated=copy(files),d=updated[PATHS[0]];
+ const block=V.newBlock('animation','block-qa-title');
+ d.settings.blocks={index:[block]};
+ assert.deepEqual(validateBundle(updated,files),[]);
+ block.title.en='Motion';
+ assert.ok(validateBundle(updated,files).some(x=>x.includes('custom blocks')));
+ block.title.fr='Animation';block.title.ar='حركة';
+ assert.deepEqual(validateBundle(updated,files),[]);
+});
+test('editor does not throw on a null record; schema rejects missing baseline',()=>{
+ const updated=copy(data);updated.projects=[null];
+ assert.ok(globalThis.PortfolioEditor.validate(updated).length);
+ assert.ok(validateBundle(files,null).length);
+});

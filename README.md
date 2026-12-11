@@ -90,3 +90,7 @@ The Page builder supports up to 20 ordered text, media, HTTPS action and animate
 ### Shared validation and static metadata
 
 Browser and Worker now import the same strict content schema. Validation includes the combined JSON publication limit. Unfinished drafts may be exported for safekeeping (valid content is still required for import/publish). French SEO changes, including removal of overrides, update only the existing title and description tags in approved public HTML pages, atomically with content. Rollback regenerates metadata from restored content using the current HTML template, not historical code. English and Arabic remain runtime metadata; no language-specific static HTML or social cards are generated. No arbitrary HTML write path is exposed.
+
+### QA hardening
+
+Conflicting browser drafts are archived locally under Settings / Recovered drafts instead of being deleted when published content changes. Reload discards a draft only after a successful read. Recovery storage is device-local and subject to browser storage limits; no cloud backup is implied. Project selectors use up to four columns, gallery layouts retain their intended mobile grid, and homepage project cards may display video media when no image exists. Custom block headings require all three languages or no heading. Media entries can be reordered from the project editor.

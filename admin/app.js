@@ -40,7 +40,7 @@
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{previewFiles=null;previewProject=null;frame.src='about:blank';});
- reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){clearDraft();message='';load();}});
+ reloadButton.addEventListener('click',()=>{if(!busy&&(!dirty()||confirm('Reload from source and discard local changes?'))){message='';load(true);}});
  publishButton.addEventListener('click',async()=>{
   if(!revision||busy||conflict||!dirty()||errors().length)return;
   const submitted=draftFiles();
@@ -54,28 +54,54 @@
  const translationFilters={scope:'content',group:'all',status:'all',query:''};
  const notice=document.querySelector('.manager-notice');
  const exportButton=document.getElementById('export-data'),resetButton=document.getElementById('reset-data');
- const draftKey='portfolio-manager-draft-v1';let draftSaved=false;
+ const draftKey='portfolio-manager-draft-v1',recoveryKey='portfolio-manager-recovery-v1';let draftSaved=false;
  function clearDraft(){try{localStorage.removeItem(draftKey);}catch{}draftSaved=false;}
  function saveDraft(){
   if(!data||!original||busy||conflict)return;
   if(!dirty()){clearDraft();return;}
   try{localStorage.setItem(draftKey,JSON.stringify({baseline:P.files(original,originalCatalogs),data,catalogs}));draftSaved=true;}catch{draftSaved=false;}
  }
+ function downloadBundle(bundle,name){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}));const link=make('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  function recoverDraft(){
   try{
    const raw=localStorage.getItem(draftKey);if(!raw)return;
    const stored=JSON.parse(raw);
-   if(!stored.data||!stored.catalogs||!stored.baseline)return;
+   if(!stored.data||!stored.catalogs||!stored.baseline)throw Error('Invalid stored draft');
    if(H.compare(stored.baseline,P.files(original,originalCatalogs)).length){
-    if(confirm('An older unpublished draft is available but the published content changed. Download the draft for safekeeping?')){
-     const url=URL.createObjectURL(new Blob([JSON.stringify({schemaVersion:1,files:P.files(stored.data,stored.catalogs)},null,2)],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-recovered-draft.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    // Preserve conflicting drafts separately; declining a download must never erase work.
+    const bundle={schemaVersion:1,files:P.files(stored.data,stored.catalogs)};
+    const saved=JSON.parse(localStorage.getItem(recoveryKey)||'[]');
+    if(!Array.isArray(saved))throw Error('Invalid recovery archive');
+    if(!saved.some(entry=>JSON.stringify(entry.bundle)===JSON.stringify(bundle))){
+     saved.push({date:new Date().toISOString(),bundle});
+     localStorage.setItem(recoveryKey,JSON.stringify(saved));
     }
-    clearDraft();return;
+    clearDraft();message='An earlier draft was archived. Open Settings / Recovered drafts to download it.';
+    return;
    }
-   if(stored.data.schemaVersion===1&&T.langs.every(l=>stored.catalogs[l]&&typeof stored.catalogs[l]==='object')&&confirm('Recover your unpublished local changes?')){data=E.clone(stored.data);catalogs=E.clone(stored.catalogs);message='Local changes recovered.';}
-   else clearDraft();
-  }catch{clearDraft();}
+   if(stored.data.schemaVersion===1&&stored.data.profile&&stored.data.settings&&stored.data.languages&&collections.every(k=>Array.isArray(stored.data[k])&&stored.data[k].every(r=>r&&typeof r==='object'))&&T.langs.every(l=>stored.catalogs[l]&&typeof stored.catalogs[l]==='object')){
+    if(confirm('Recover your unpublished local changes?')){data=E.clone(stored.data);catalogs=E.clone(stored.catalogs);message='Local changes recovered.';}
+    else if(confirm('Discard the saved draft permanently?'))clearDraft();
+    else {data=E.clone(stored.data);catalogs=E.clone(stored.catalogs);message='Saved draft kept to avoid data loss.';}
+   }else throw Error('Invalid stored draft structure');
+  }catch{message='Draft recovery failed. Stored data was not deleted; export it before clearing browser storage.';conflict=true;}
  }
+ function recoveryPanel(){
+  const p=panel('Recovered drafts');let rows=[];
+  if(conflict)p.append(action('Download stored draft data',()=>{try{const raw=localStorage.getItem(draftKey);if(!raw){alert('No stored draft found.');return;}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const link=make('a');link.href=url;link.download='portfolio-local-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{alert('Stored draft could not be read.');}}));
+  try{rows=JSON.parse(localStorage.getItem(recoveryKey)||'[]');if(!Array.isArray(rows))throw Error();}
+  catch{p.append(make('p','manager-muted','Recovery archive cannot be read. Browser storage was not changed.'));return p;}
+  if(!rows.length){p.append(make('p','manager-muted','No conflicting drafts archived on this device.'));return p;}
+  rows.forEach((entry,i)=>{
+   const row=make('div','manager-cv-row'),actions=make('div','manager-edit-actions');
+   row.append(make('span','',new Date(entry.date).toLocaleString()));
+   actions.append(action('Download',()=>downloadBundle(entry.bundle,'portfolio-recovered-'+(i+1)+'.json')),action('Remove',()=>{if(!confirm('Permanently remove this recovered draft?'))return;try{const next=rows.filter((_,j)=>j!==i);localStorage.setItem(recoveryKey,JSON.stringify(next));render();}catch{alert('Unable to update recovery archive.');}}));
+   row.append(actions);p.append(row);
+  });return p;
+ }
+
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
  const errors=()=>{try{return S.validateBundle(draftFiles(),P.files(original,originalCatalogs));}catch{return ['Invalid draft structure'];}};
  function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
@@ -160,7 +186,9 @@
     src.addEventListener('input',()=>{ensure()[i].src=src.value;changed();});
     src.addEventListener('change',refresh);
     const remove=action('Remove',()=>{ensure().splice(i,1);changed();draw();});
-    line.append(type,src,remove);list.append(line,preview);refresh();
+    const move=delta=>{const rows=ensure(),j=i+delta;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];changed();draw();};
+    const up=action('↑',()=>move(-1)),down=action('↓',()=>move(1));up.disabled=i===0;down.disabled=i===media.length-1;up.setAttribute('aria-label','Move media up');down.setAttribute('aria-label','Move media down');
+    const actions=make('div','manager-edit-actions');actions.append(up,down,remove);line.append(type,src,actions);list.append(line,preview);refresh();
    });
    add.disabled=media.length>=8;
   }
@@ -543,7 +571,7 @@
   }).catch(e=>{if(valid())list.replaceChildren(make('p','manager-empty',e.message||'Unable to load history'));});
  }
  function render(){
-  const selected=routes.find(r=>r[0]===route)||routes[0];
+  const selected=routes.find(r=>r[0]===route)||routes.find(r=>r[0]==='overview');
   document.getElementById('manager-title').textContent=selected[1];document.getElementById('manager-subtitle').textContent=selected[2];
   for(const a of nav.querySelectorAll('a')){if(a.hash==='#'+route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   updateLanguage();if(!data)return;
@@ -573,7 +601,7 @@
     if(!confirm('Replace your local draft with this backup? Nothing will be published yet.'))return;
     data=E.clone(imported.data);catalogs=E.clone(imported.catalogs);changed();render();
    }catch(e){alert('Cannot import backup: '+e.message);}
-  }));content.append(p,q,backup);}
+  }));content.append(p,q,backup,recoveryPanel());}
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
@@ -584,7 +612,7 @@
  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
  window.addEventListener('hashchange',navigate);
  navigate();
- async function load(){
+ async function load(discard=false){
   if(busy)return;
   busy=true;content.setAttribute('aria-busy','true');if(data)status();
   try{
@@ -593,10 +621,10 @@
    document.getElementById('manager-signout').hidden=!remote;
    if(remote){original=remote.data;originalCatalogs=remote.catalogs;revision=remote.revision;}
    else{const [records,...loaded]=await Promise.all([fetch('../data/portfolio.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data unavailable');return r.json();}),...T.langs.map(l=>fetch('../locales/'+l+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Locale unavailable: '+l);return r.json();}))]);original=records;originalCatalogs=Object.fromEntries(T.langs.map((l,i)=>[l,loaded[i]]));revision=null;}
-   data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;recoverDraft();
+   data=E.clone(original);catalogs=E.clone(originalCatalogs);conflict=false;if(discard===true)clearDraft();else recoverDraft();
   }catch(error){connection='blocked';if(data){message='Reload failed; existing local changes retained.';revision=null;connection='blocked';}else{content.replaceChildren();const p=panel('Unable to load portfolio');p.append(make('p','','Check the HTTP server, data files and authentication.'));const b=make('button','manager-button','Retry');b.type='button';b.addEventListener('click',load);p.append(b);content.append(p);}}
   finally{busy=false;content.setAttribute('aria-busy','false');if(data)navigate();}
  }
- document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){clearDraft();original=E.clone(data);originalCatalogs=E.clone(catalogs);}});
+ document.getElementById('manager-signout').addEventListener('submit',event=>{if(busy||(conflict&&!confirm('Sign out? Download any stored recovery data first if needed.'))||(dirty()&&!confirm('Sign out and discard unsaved changes?'))){event.preventDefault();return;}if(data){if(!conflict)clearDraft();original=E.clone(data);originalCatalogs=E.clone(catalogs);}});
  load();
 })();
