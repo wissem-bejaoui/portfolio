@@ -17,11 +17,12 @@
 <script defer src="publish.js"></script>
 <script defer src="history.js"></script>
 <script defer src="drafts.js"></script>
+<script defer src="canvas.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body class="portfolio-studio">
 <header class="manager-header">
- <a class="manager-brand" href="#overview"><span class="manager-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg></span><span>Portfolio Studio<small>Personal workspace</small></span></a>
+ <div class="canvas-brand-group"><button id="canvas-sidebar-toggle" type="button" class="manager-button" aria-label="Toggle canvas explorer" aria-pressed="false" hidden><svg viewBox="0 0 24 24" class="manager-icon" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="manager-brand" href="#canvas"><span class="manager-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg></span><span>Portfolio Studio<small>Personal workspace</small></span></a></div>
  <nav aria-label="Workspace actions">
   <a id="open-website" class="manager-link" href="../index.html">Website ↗</a>
   <a id="open-cv" class="manager-link" href="../cv.html">CV ↗</a>
@@ -32,7 +33,8 @@
  <aside class="manager-sidebar">
   <div class="manager-sidebar-label"><span class="manager-caption">Workspace</span></div>
   <button id="manager-menu" type="button" class="manager-button" aria-expanded="false" aria-controls="manager-nav">Menu</button>
-  <nav id="manager-nav" aria-label="Content sections"></nav>
+  <div id="canvas-explorer" hidden><div class="canvas-explorer-heading">Pages</div><nav id="canvas-pages" aria-label="Canvas pages"></nav><div class="canvas-explorer-heading">Layers</div><div id="canvas-layers" role="group" aria-label="Canvas layers"></div></div>
+  <details id="manager-sections" open><summary>Content & settings</summary><nav id="manager-nav" aria-label="Content sections"></nav></details>
   <div class="manager-sidebar-foot"><span class="status-dot"></span><span id="manager-connection">Connecting…</span></div>
  </aside>
  <main class="manager-main" id="manager-main" tabindex="-1">
@@ -47,13 +49,13 @@
   </div>
   <div class="manager-notice" role="status">Loading workspace…</div>
   <button type="button" id="manager-validation" class="manager-button" hidden>Review issues</button>
-  <div class="manager-edit-actions manager-global-actions"><span id="manager-save-state" class="manager-muted">Loading…</span><button type="button" class="manager-button" id="studio-data" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" class="manager-icon"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Studio</button><button type="button" class="manager-button" id="preview-data" disabled>Preview</button><button type="button" class="primary" id="publish-data" disabled>Publish</button><details class="manager-more"><summary class="manager-button">More</summary><div class="manager-more-menu"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="manager-button" id="reload-data" disabled>Reload</button><button type="button" class="manager-button" id="export-data" disabled>Export changes</button></div></details></div>
+  <div class="manager-edit-actions manager-global-actions"><span id="manager-save-state" class="manager-muted">Loading…</span><button type="button" id="canvas-undo" class="manager-button" title="Undo canvas edit" hidden disabled>Undo</button><button type="button" id="canvas-redo" class="manager-button" title="Redo canvas edit" hidden disabled>Redo</button><button type="button" class="manager-button" id="studio-data" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" class="manager-icon"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Studio</button><button type="button" class="manager-button" id="preview-data" disabled>Preview</button><button type="button" class="primary" id="publish-data" disabled>Publish</button><details class="manager-more"><summary class="manager-button">More</summary><div class="manager-more-menu"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="manager-button" id="reload-data" disabled>Reload</button><button type="button" class="manager-button" id="export-data" disabled>Export changes</button></div></details></div>
   <div class="manager-content" id="manager-content" aria-live="polite" aria-busy="true"><p>Loading portfolio…</p></div>
  </section>
 <dialog id="preview-dialog" class="manager-preview">
- <div class="manager-preview-toolbar"><strong>Live preview</strong><label class="sr" for="preview-page">Page</label><select id="preview-page" class="manager-select"><option value="index">Home</option><option value="experience">Experience</option><option value="skills">Skills</option><option value="education">Education</option><option value="projects">Projects</option><option value="cnc">CNC</option><option value="n8n">n8n</option><option value="contact">Contact</option><option value="cv">CV</option></select><label class="sr" for="preview-language">Language</label><select id="preview-language" class="manager-select"><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select><label class="sr" for="preview-size">Viewport</label><select id="preview-size" class="manager-select"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select><button type="button" id="expand-preview" class="manager-button" hidden>Full screen</button><button type="button" id="close-preview" class="manager-button">Close</button></div>
+ <div class="manager-preview-toolbar"><strong>Live preview</strong><label class="sr" for="preview-page">Page</label><select id="preview-page" class="manager-select"><option value="index">Home</option><option value="experience">Experience</option><option value="skills">Skills</option><option value="education">Education</option><option value="projects">Projects</option><option value="cnc">CNC</option><option value="n8n">n8n</option><option value="contact">Contact</option><option value="cv">CV</option></select><label class="sr" for="preview-language">Language</label><select id="preview-language" class="manager-select"><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select><label class="sr" for="preview-size">Viewport</label><select id="preview-size" class="manager-select"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option></select><button type="button" id="canvas-zoom-out" class="manager-button" aria-label="Zoom out" hidden>−</button><span id="canvas-zoom" class="manager-muted" hidden>100%</span><button type="button" id="canvas-zoom-in" class="manager-button" aria-label="Zoom in" hidden>+</button><button type="button" id="expand-preview" class="manager-button" hidden>Full screen</button><button type="button" id="close-preview" class="manager-button">Close</button></div>
  <p id="preview-status" class="manager-muted manager-preview-note" role="status">Unpublished preview</p>
- <iframe id="preview-frame" title="Unpublished portfolio preview" src="about:blank" data-size="desktop"></iframe>
+ <div class="canvas-board"><iframe id="preview-frame" title="Unpublished portfolio preview" src="about:blank" data-size="desktop"></iframe></div>
 </dialog>
  </main>
 </div>

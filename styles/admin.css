@@ -185,3 +185,38 @@ body.manager-login{display:grid;place-items:center;min-height:100svh;padding:24p
 @media(prefers-reduced-motion:reduce){.manager-chevron{transition:none}}
 
 #expand-preview[hidden]{display:none!important}
+
+/* Canvas-first workspace: real public page in the center, scoped inspector on the right. */
+#canvas-explorer[hidden],#canvas-undo[hidden],#canvas-redo[hidden],#canvas-zoom[hidden],#canvas-zoom-out[hidden],#canvas-zoom-in[hidden]{display:none!important}
+#manager-sections>summary{cursor:pointer;list-style:none;font-size:11px;font-weight:650;color:var(--muted);padding:9px 10px;border-top:1px solid var(--border)}
+#manager-sections>summary::-webkit-details-marker{display:none}
+#manager-sections>summary:after{content:'›';float:right}
+#manager-sections[open]>summary:after{content:'⌄'}
+.canvas-explorer-heading{font-size:11px;font-weight:700;color:var(--muted);padding:10px 9px 4px}
+#canvas-pages,#canvas-layers{display:grid;gap:2px}
+.canvas-tree-item{border:0;border-radius:5px;background:none;color:var(--text);font:inherit;font-size:12px;text-align:start;cursor:pointer;padding:6px 9px;min-height:30px;overflow-wrap:anywhere}
+.canvas-layer-item{padding-inline-start:17px}
+.canvas-tree-item:hover{background:var(--raised)}
+.canvas-tree-item[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:650}
+.manager-main[data-route=canvas][data-studio=open]{grid-template-columns:minmax(0,1fr) minmax(245px,290px);align-items:start;gap:0;padding:0;min-height:calc(100dvh - 58px)}
+.manager-main[data-route=canvas]>.manager-editor{grid-column:2;grid-row:1;max-width:none;background:var(--surface);padding:12px;border-inline-start:1px solid var(--border);min-height:calc(100dvh - 58px)}
+.manager-main[data-route=canvas]:not([data-studio=open])>.manager-editor{grid-column:1}
+.manager-main[data-route=canvas] .manager-heading h1{font-size:16px}
+.manager-main[data-route=canvas] #manager-subtitle{font-size:11px}
+.manager-main[data-route=canvas] .manager-global-actions{background:var(--surface);position:static}
+.manager-main[data-route=canvas] .manager-content{gap:0}
+.canvas-properties{border:0!important;padding:0!important;background:transparent}
+.canvas-property-section{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--border);min-width:0}
+.canvas-property-section h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.canvas-property-section>.manager-button{justify-content:flex-start}
+.canvas-board{display:flex;flex:1;min-height:0;width:100%;overflow:auto;justify-content:center;background:var(--bg)}
+.canvas-board #preview-frame{flex:none;height:100%;min-height:0}
+#preview-frame[data-size=tablet]{width:min(768px,100%);border-inline:1px solid var(--border)}
+.manager-main[data-route=canvas]>.manager-preview[data-mode=studio]{grid-column:1;grid-row:1;position:sticky;top:0;height:calc(100dvh - 58px);border:0;border-radius:0;min-height:360px;background:var(--bg)}
+.manager-main[data-route=canvas] .manager-preview-toolbar,.manager-main[data-route=canvas] .manager-preview-note{background:var(--surface)}
+.manager-main[data-route=canvas] .canvas-board{padding:16px;background-image:radial-gradient(var(--border) 1px,transparent 1px);background-size:14px 14px;align-items:flex-start}
+.manager-main[data-route=canvas] .canvas-board #preview-frame{background:var(--surface);box-shadow:0 0 0 1px var(--border);min-height:100%}
+@media(max-width:1050px){.manager-main[data-route=canvas][data-studio=open]{grid-template-columns:minmax(0,1fr)}.manager-main[data-route=canvas]>.manager-preview[data-mode=studio]{grid-column:1;grid-row:1;position:relative;height:62dvh}.manager-main[data-route=canvas]>.manager-editor{grid-column:1;grid-row:2;min-height:0;border-inline-start:0;border-top:1px solid var(--border)}.manager-main[data-route=canvas]:not([data-studio=open])>.manager-editor{grid-row:1}}
+@media(max-width:650px){#canvas-explorer{max-height:36dvh;overflow:auto}#canvas-pages{grid-template-columns:repeat(3,minmax(0,1fr))}.canvas-tree-item{min-height:35px}.manager-main[data-route=canvas] .canvas-board{padding:8px}.manager-main[data-route=canvas] .manager-editor{padding:12px}}
+
+.canvas-brand-group{display:flex;align-items:center;gap:8px;min-width:0}#canvas-sidebar-toggle[hidden]{display:none!important}.portfolio-studio[data-canvas-sidebar=collapsed] .manager-shell{grid-template-columns:minmax(0,1fr)}.portfolio-studio[data-canvas-sidebar=collapsed] .manager-sidebar{display:none}

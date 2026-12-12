@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../admin/canvas.js';
+import '../core/presentation.js';
+const C=globalThis.PortfolioCanvas,V=globalThis.PortfolioPresentation;
+test('canvas layers address canonical fields, homepage sections and stable custom block IDs',()=>{const d={settings:{blocks:{index:[V.newBlock('animation','block-one')]}}};const rows=C.layers(d,'index',V);assert.deepEqual(rows.find(r=>r.id==='role').fields,['role']);assert.ok(rows.some(r=>r.id==='home:about'&&r.visible===false));assert.equal(rows.find(r=>r.id==='block:block-one').selector,'[data-block-scope="page"][data-block-id="block-one"]');assert.deepEqual(C.layers(d,'invalid',V),[]);});
+test('canvas reorder preserves identity and prevents invalid moves',()=>{const rows=[{id:'a'},{id:'b'}];assert.equal(C.move(rows,'a',1),true);assert.deepEqual(rows.map(x=>x.id),['b','a']);assert.equal(C.move(rows,'a',1),false);assert.equal(C.move(rows,'b',2),false);});
+test('canvas undo redo uses independent snapshots and clears redo on a new edit',()=>{const h=C.history(),a={role:'A'},b={role:'B'};assert.equal(h.record(a,a),false);assert.equal(h.record(a,b),true);a.role='mutated';assert.deepEqual(h.undo(b),{role:'A'});assert.deepEqual(h.redo({role:'A'}),{role:'B'});h.undo(b);h.record({role:'A'},{role:'C'});assert.equal(h.canRedo,false);h.clear();assert.equal(h.canUndo,false);});
+test('record layers use stable group and record keys, not translated titles',()=>{const d={settings:{},skills:[{id:'one',title:{en:'Same'},visibility:{website:true}},{id:'two',title:{en:'Same'},visibility:{website:false}}]};const rows=C.layers(d,'skills',V);assert.equal(rows.find(r=>r.id==='record:skills:one').selector,'[data-canvas-record="skills:one"]');assert.equal(rows.find(r=>r.id==='record:skills:two').visible,false);});

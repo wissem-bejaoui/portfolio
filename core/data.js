@@ -77,6 +77,7 @@
         location.replace(url.href);
         return false;
       }
+      const canvasRecord=document.getElementById(page);if(canvasRecord)canvasRecord.dataset.canvasRecord='projects:'+project.id;
       if((project.media!==undefined||project.mediaLayout!==undefined)&&window.PortfolioPresentation){
         const article=document.getElementById(page);
         if(article&&!article.querySelector('.portfolio-media-gallery')){
@@ -91,20 +92,20 @@
       if(!host)return;
       host.querySelectorAll('.row').forEach(n=>n.remove());
       for(const r of order(d.experience,'website').filter(r=>visible(r,'website'))){
-        const row=element('article','row');row.id=safeId(r.id);
+        const row=element('article','row');row.id=safeId(r.id);row.dataset.canvasRecord='experience:'+r.id;
         const body=element('div'),p=element('p');p.append(make('strong','',r.company),document.createTextNode(' · '+L(r.description)));
         body.append(make('h3','',r.title),p);row.append(make('small','',r.period),body);host.append(row);
       }
     }
     if(page==='skills'){
       const host=document.querySelector('.skills');if(!host)return;host.replaceChildren();
-      for(const r of d.skills.filter(r=>visible(r,'website'))){const card=element('article','card');card.append(make('h3','',r.title),make('p','',r.description));host.append(card);}
+      for(const r of d.skills.filter(r=>visible(r,'website'))){const card=element('article','card');card.dataset.canvasRecord='skills:'+r.id;card.append(make('h3','',r.title),make('p','',r.description));host.append(card);}
     }
     if(page==='education'){
       const host=document.querySelector('.training');if(!host)return;
       const first=host.firstElementChild,second=host.lastElementChild;
       first.querySelectorAll(':scope > :not(h1)').forEach(n=>n.remove());
-      for(const r of d.education.filter(r=>visible(r,'website')))first.append(make('h3','',r.title),make('p','',r.description));
+      for(const r of d.education.filter(r=>visible(r,'website'))){const heading=make('h3','',r.title),description=make('p','',r.description);heading.dataset.canvasRecord=description.dataset.canvasRecord='education:'+r.id;first.append(heading,description);}
       second.hidden=!visible(d.languages,'website');
       const summary=second.querySelector('p');if(summary)summary.textContent=L(d.languages.summary);
     }
@@ -159,7 +160,7 @@
       for(const r of rows){
         const id=safeId(r.id),input=element('input','focus-radio');input.type='radio';input.name='project';input.id='pick-'+id;input.value=id;input.setAttribute('aria-controls','preview-'+id);
         const label=make('label','',r.shortName);label.htmlFor=input.id;
-        const panel=element('div','focus-panel');panel.id='preview-'+id;
+        const panel=element('div','focus-panel');panel.id='preview-'+id;panel.dataset.canvasRecord='projects:'+r.id;label.dataset.canvasRecord='projects:'+r.id;
         if(window.PortfolioPresentation&&(r.media!==undefined||r.mediaLayout!==undefined)){const gallery=window.PortfolioPresentation.gallery(r);if(gallery.children.length)panel.append(gallery);}
         else if(/^assets\/[\w./-]+\.(?:svg|webp|png|jpe?g)$/i.test(r.image||'')&&!r.image.includes('..')){const img=element('img','focus-art');img.src=r.image;img.alt='';panel.append(img);}
         const copy=element('div','focus-copy');copy.append(make('h2','',r.title),element('p','',L(r.subtitle)||L(r.description)));

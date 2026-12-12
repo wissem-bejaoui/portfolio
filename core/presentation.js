@@ -114,11 +114,11 @@
   if(!blockPages.includes(page))return;
   const host=doc.querySelector('main');if(!host)return;
   host.querySelector('#builder-custom-blocks')?.remove();
-  const rows=[...(d.settings?.blocks?.[page]||[])];
+  const rows=(d.settings?.blocks?.[page]||[]).map(block=>({block,scope:'page'}));
   const projectId=page==='projects'?new URLSearchParams(location.search).get('project'):['cnc','n8n'].includes(page)?page:null;
-  if(projectId){const project=d.projects.find(r=>r.id===projectId&&r.visibility?.website!==false);if(project)rows.push(...(project.blocks||[]));}
+  if(projectId){const project=d.projects.find(r=>r.id===projectId&&r.visibility?.website!==false);if(project)rows.push(...(project.blocks||[]).map(block=>({block,scope:'project'})));}
   const group=doc.createElement('div');group.id='builder-custom-blocks';
-  for(const block of rows){if(block.visible!==true)continue;const child=blockNode(block,lang,doc);if(child)group.append(child);}
+  for(const {block,scope} of rows){if(block.visible!==true)continue;const child=blockNode(block,lang,doc);if(child){child.dataset.blockScope=scope;group.append(child);}}
   if(group.children.length)host.append(group);
  }
  const background=v=>v===''||source(v,'photo');

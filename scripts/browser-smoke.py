@@ -45,6 +45,26 @@ try:
         assert action.get_attribute("data-stage") == "confirm"
         action.click()
         assert action.get_attribute("data-stage") == "done"
+        # Canvas is the default route, using the real authorized preview and canonical profile.
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.goto(f"{base}/admin/index.html?lang=en")
+        page.locator('#manager-main[data-route="canvas"]').wait_for()
+        canvas = page.frame_locator("#preview-frame")
+        canvas.locator('html[data-canvas-ready="true"][data-content-ready="true"]').wait_for()
+        canvas.locator('.hero .role').wait_for()
+        canvas.locator('.hero .role').click()
+        inspector = page.locator("#manager-content").get_by_label("Professional title")
+        inspector.fill("Canvas smoke role")
+        inspector.press("Tab")
+        canvas.locator('.hero .role').filter(has_text="Canvas smoke role").wait_for()
+        page.locator("#canvas-undo").click()
+        canvas.locator('.hero .role').filter(has_text=data["profile"]["role"]["en"]).wait_for()
+        page.locator("#canvas-redo").click()
+        canvas.locator('.hero .role').filter(has_text="Canvas smoke role").wait_for()
+        page.locator("#canvas-undo").click()
+        canvas.locator('.hero .role').filter(has_text=data["profile"]["role"]["en"]).wait_for()
+        assert page.locator("#publish-data").is_disabled()
+        page.set_viewport_size({"width": 390, "height": 844})
         page.goto(f"{base}/admin/index.html?lang=en#profile")
         page.locator("#manager-content input").first.wait_for()
         # Edit the actual profile role; ensure draft CV receives it and publishing remains disabled locally.
