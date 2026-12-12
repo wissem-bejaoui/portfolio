@@ -112,3 +112,6 @@ html[data-theme=light] .portfolio-studio{
  .portfolio-studio[data-workspace=canvas] .manager-preview-toolbar{justify-content:flex-start}
  .portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] .canvas-board{padding:8px}
 }
+
+/* Explorer: real layers only, nested Hero and separate section library. */
+.canvas-layer-group{display:flex;align-items:center;gap:0;min-width:0}.canvas-layer-group .canvas-tree-item{flex:1;min-width:0;padding-inline-start:4px}.canvas-layer-toggle{width:23px;height:28px;flex:none;border:0;background:transparent;color:var(--muted);cursor:pointer;font:inherit}.portfolio-studio[data-workspace=canvas] .canvas-layer-item[data-layer-parent=hero]{padding-inline-start:34px}.portfolio-studio[data-workspace=canvas] #canvas-add-section{margin:9px 5px 3px;width:calc(100% - 10px);font-size:11px}.canvas-insert-menu{margin:3px 5px;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);display:grid;gap:2px}.canvas-insert-heading{font-size:10px;color:var(--muted);font-weight:650;padding:7px 5px 3px}

@@ -38,14 +38,19 @@
   developer:{theme:'emerald',font:'mono',layouts:{index:'split',projects:'gallery',experience:'cards',skills:'compact',contact:'compact',cv:'modern'},home:['projects','skills','about','experience','contact']},
   minimal:{theme:'mono',font:'sans',layouts:{index:'centered',projects:'gallery',experience:'compact',skills:'list',contact:'compact',cv:'minimal'},home:['about','projects','contact','skills','experience']}
  };
- const home=d=>d.settings?.homeSections||homeSections.map(id=>({id,visible:false}));
+ // Legacy false entries were optional placeholders. Only explicitly added or visible rows are layers.
+ const home=d=>(d.settings?.homeSections||[]).filter(x=>x.visible===true||x.added===true).map(x=>({id:x.id,visible:x.visible,added:true}));
+ const availableHome=d=>homeSections.filter(id=>!home(d).some(x=>x.id===id));
+ function addHome(d,id){if(!availableHome(d).includes(id))return false;d.settings.homeSections=[...home(d),{id,visible:true,added:true}];return true;}
+ function removeHome(d,id){const rows=home(d);if(!rows.some(x=>x.id===id))return false;d.settings.homeSections=rows.filter(x=>x.id!==id);return true;}
+ function setHomeVisibility(d,id,visible){const rows=home(d),row=rows.find(x=>x.id===id);if(!row||typeof visible!=='boolean')return false;row.visible=visible;d.settings.homeSections=rows;return true;}
  const cvOrder=d=>d.settings?.cvOrder||[...cvSections];
  function validOrder(list,allowed){return Array.isArray(list)&&list.length===allowed.length&&new Set(list).size===allowed.length&&list.every(id=>allowed.includes(id));}
  function applyTemplate(d,key){
   if(!Object.hasOwn(templates,key))return false;
   const t=templates[key],s=d.settings;s.brand={theme:t.theme,font:t.font};
   s.presentation??={};for(const [page,layout] of Object.entries(t.layouts))s.presentation[page]={...(s.presentation[page]||{}),layout};
-  s.homeSections=t.home.map(id=>({id,visible:true}));return true;
+  s.homeSections=t.home.map(id=>({id,visible:true,added:true}));return true;
  }
  const assetRoot=typeof document!=='undefined'&&document.currentScript?.src?new URL('../',document.currentScript.src):null;
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -135,7 +140,7 @@
   if(settings.blocks!==undefined&&(!object(settings.blocks)||Object.entries(settings.blocks).some(([page,rows])=>!blockPages.includes(page)||!validBlocks(rows))))errors.push('Page builder: invalid custom blocks');
   for(const r of d.projects||[])if(r&&r.blocks!==undefined&&!validBlocks(r.blocks))errors.push('Projects / '+r.id+' / blocks: invalid custom blocks');
   const br=settings.brand,lib=settings.mediaLibrary,nav=settings.navigation,seo=settings.seo;
-  if(settings.homeSections!==undefined&&(!Array.isArray(settings.homeSections)||!validOrder(settings.homeSections.map(x=>x?.id),homeSections)||settings.homeSections.some(x=>!object(x)||Object.keys(x).some(k=>!['id','visible'].includes(k))||typeof x.visible!=='boolean')))errors.push('Page builder: invalid home sections');
+  if(settings.homeSections!==undefined&&(!Array.isArray(settings.homeSections)||settings.homeSections.length>homeSections.length||new Set(settings.homeSections.map(x=>x?.id)).size!==settings.homeSections.length||settings.homeSections.some(x=>!object(x)||!homeSections.includes(x.id)||Object.keys(x).some(k=>!['id','visible','added'].includes(k))||typeof x.visible!=='boolean'||('added'in x&&x.added!==true))))errors.push('Page builder: invalid home sections');
   if(settings.cvOrder!==undefined&&!validOrder(settings.cvOrder,cvSections))errors.push('CV: invalid section order');
   for(const r of d.projects||[])if(r&&r.mediaLayout!==undefined&&!mediaLayouts.includes(r.mediaLayout))errors.push('Projects / '+r.id+' / media layout: invalid choice');
   if(br!==undefined&&(!object(br)||Object.keys(br).some(k=>!['theme','font'].includes(k))||!themes.includes(br.theme)||!fonts.includes(br.font)))errors.push('Appearance: invalid theme or font');
@@ -220,5 +225,5 @@
    }else img?.remove();
   }
  }
- globalThis.PortfolioPresentation={presets,types,themes,fonts,navPages,builtIn,brand,navigation,library,home,homeSections,cvSections,cvOrder,mediaLayouts,templates,applyTemplate,blockPages,blockTypes,animationKinds,animationColors,newBlock,validBlocks,animationNode,blockNode,renderBlocks,mediaLabel,localizeMedia,embed,source,background,config,validate,media,node,gallery,apply};
+ globalThis.PortfolioPresentation={presets,types,themes,fonts,navPages,builtIn,brand,navigation,library,home,availableHome,addHome,removeHome,setHomeVisibility,homeSections,cvSections,cvOrder,mediaLayouts,templates,applyTemplate,blockPages,blockTypes,animationKinds,animationColors,newBlock,validBlocks,animationNode,blockNode,renderBlocks,mediaLabel,localizeMedia,embed,source,background,config,validate,media,node,gallery,apply};
 })();

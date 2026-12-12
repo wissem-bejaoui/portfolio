@@ -126,8 +126,8 @@ test('design templates preserve content and validate every preset',()=>{
 });
 test('home and CV section order, project gallery layout validate fail closed',()=>{
  const V=globalThis.PortfolioPresentation,updated=copy(files),d=updated[PATHS[0]];
- assert.ok(V.home(d).every(x=>!x.visible));
- d.settings.homeSections=V.home(d).map(x=>({...x,visible:true})).reverse();
+ assert.deepEqual(V.home(d),[]);
+ d.settings.homeSections=V.homeSections.map(id=>({id,visible:true,added:true})).reverse();
  d.settings.cvOrder=[...V.cvSections].reverse();
  d.projects[0].mediaLayout='carousel';
  assert.deepEqual(validateBundle(updated,files),[]);

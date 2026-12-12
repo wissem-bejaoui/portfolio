@@ -65,6 +65,16 @@ try:
         page.locator('dialog[data-mode="studio"][open]').wait_for()
         canvas.locator('html[data-canvas-ready="true"][data-content-ready="true"]').wait_for()
         canvas.locator('.hero .role').wait_for()
+        page.on('dialog', lambda dialog: dialog.accept())
+        assert page.locator('#canvas-layers [data-layer-id^="home:"]').count() == 0
+        page.locator('#canvas-add-section').click()
+        page.locator('#canvas-insert-menu').get_by_role('button', name='About', exact=True).click()
+        canvas.locator('[data-home-section="about"]').wait_for()
+        page.get_by_role('button', name='Hide section', exact=True).click()
+        assert page.locator('[data-layer-id="home:about"]').inner_text() == 'About · Hidden'
+        canvas.locator('[data-home-section="about"]').wait_for(state='detached')
+        page.get_by_role('button', name='Remove from Home', exact=True).click()
+        assert page.locator('[data-layer-id="home:about"]').count() == 0
         canvas.locator('.hero .role').click()
         inspector = page.locator("#manager-content").get_by_label("Professional title")
         inspector.fill("Canvas smoke role")
@@ -89,7 +99,6 @@ try:
         frame = page.frame_locator("#preview-frame")
         frame.locator(".cv-role").filter(has_text="Draft technician smoke test").wait_for()
         page.locator("#close-preview").click()
-        page.on("dialog", lambda dialog: dialog.accept())
         page.locator(".manager-more summary").click()
         page.locator("#reset-data").click()
         assert role.input_value() == data["profile"]["role"]["en"]

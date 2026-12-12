@@ -11,7 +11,9 @@
  function layers(data,page,V){
   if(!Object.hasOwn(pages,page))return [];
   const rows=[{id:'page',label:pages[page]+' page',kind:'page'}];
-  for(const [id,label,selector,fields] of profile[page]||[])rows.push({id,label,selector,kind:'profile',fields});
+  if(page==='index')rows.push({id:'hero',label:'Hero',kind:'hero',selector:'.hero'});
+  for(const [id,label,selector,fields] of profile[page]||[])rows.push({id,label,selector,kind:'profile',fields,...(page==='index'?{parent:'hero'}:{})});
+  if(page==='index')rows.push({id:'hero-buttons',label:'Buttons',kind:'hero-buttons',parent:'hero',selector:'.hero .buttons'},{id:'hero-background',label:'Background',kind:'hero-background',parent:'hero',selector:'.hero-photo'});
   if(page==='index')for(const x of V.home(data))rows.push({id:'home:'+x.id,label:x.id[0].toUpperCase()+x.id.slice(1),kind:'home',key:x.id,selector:'[data-home-section="'+x.id+'"]',visible:x.visible});
   const group=['cnc','n8n'].includes(page)?'projects':page;
   if(['experience','skills','education','projects'].includes(group))for(const record of data[group]||[]){
