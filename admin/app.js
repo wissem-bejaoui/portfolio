@@ -30,16 +30,54 @@
  let revision=null,busy=false,conflict=false,connection='local',message='';
  const publishButton=document.getElementById('publish-data'),previewButton=document.getElementById('preview-data'),reloadButton=document.getElementById('reload-data');
  const dialog=document.getElementById('preview-dialog'),frame=document.getElementById('preview-frame'),pageSelect=document.getElementById('preview-page'),langSelect=document.getElementById('preview-language'),sizeSelect=document.getElementById('preview-size');
- let previewFiles=null,previewProject=null;
+ const studioButton=document.getElementById('studio-data'),previewStatus=document.getElementById('preview-status'),workspace=document.getElementById('manager-main');
+ let previewFiles=null,previewProject=null,previewTimer=null,previewSignature='';
+ const studioOpen=()=>dialog.open&&dialog.dataset.mode==='studio';
+ const expandPreview=document.getElementById('expand-preview');
+ const routePage=()=>({profile:'index',additional:'cv',languages:'education',cv:'cv',appearance:'index'})[route]||(P.pages.includes(route)?route:'index');
  window.PortfolioDraftPreview={read:caller=>dialog.open&&caller===frame.contentWindow&&previewFiles?E.clone(previewFiles):null};
  const draftFiles=()=>P.files(E.normalize(data),catalogs);
  function previewNavigate(){const url=new URL(P.previewUrl(pageSelect.value,langSelect.value,location.href));if(pageSelect.value==='projects'&&previewProject)url.searchParams.set('project',previewProject);frame.src=url.href;}
- previewButton.addEventListener('click',()=>openPreview(({profile:'index',additional:'cv',languages:'education',cv:'cv',appearance:'index'})[route]|| (P.pages.includes(route)?route:'index')));
- function openPreview(page,projectId=null){if(!data||busy)return;if(errors().length){alert('Complete the required content before opening a preview. Use Review issues to locate missing fields.');return;}previewFiles=draftFiles();previewProject=projectId;pageSelect.value=page;langSelect.value=lang;dialog.showModal();previewNavigate();}
+ previewButton.addEventListener('click',()=>openPreview(routePage()));
+ studioButton.addEventListener('click',()=>{if(studioOpen()){dialog.close();return;}openPreview(routePage(),null,true);});
+ function openPreview(page,projectId=null,studio=false){
+  if(!data||busy)return;
+  if(errors().length){alert('Complete the required content before opening a preview. Use Review issues to locate missing fields.');return;}
+  clearTimeout(previewTimer);previewFiles=draftFiles();previewSignature=JSON.stringify(previewFiles);previewProject=projectId;pageSelect.value=page;langSelect.value=lang;
+  if(!dialog.open){
+   dialog.dataset.mode=studio?'studio':'modal';
+   if(studio){workspace.dataset.studio='open';studioButton.setAttribute('aria-pressed','true');dialog.show();}
+   else dialog.showModal();
+  }
+  expandPreview.hidden=!studioOpen();
+  previewStatus.textContent=studioOpen()?'Live · Unpublished':'Unpublished preview';
+  previewNavigate();
+ }
+ function queueStudioPreview(){
+  if(!studioOpen()||busy)return;
+  clearTimeout(previewTimer);
+  if(errors().length){previewStatus.textContent='Preview paused · Review required fields';return;}
+  const snapshot=draftFiles(),signature=JSON.stringify(snapshot);
+  if(signature===previewSignature){previewStatus.textContent='Live · Unpublished';return;}
+  previewStatus.textContent='Updating preview…';
+  previewTimer=setTimeout(()=>{
+   if(!studioOpen()||busy||errors().length)return;
+   previewFiles=draftFiles();previewSignature=JSON.stringify(previewFiles);
+   // Reuse the selected page and language; refresh only the authorized frame.
+   previewNavigate();previewStatus.textContent='Live · Unpublished';
+  },500);
+ }
  pageSelect.addEventListener('change',()=>{previewProject=null;previewNavigate();});langSelect.addEventListener('change',previewNavigate);
  sizeSelect.addEventListener('change',()=>{frame.dataset.size=sizeSelect.value;});
+ expandPreview.addEventListener('click',()=>{
+  if(!studioOpen())return;
+  clearTimeout(previewTimer);
+  dialog.close();delete workspace.dataset.studio;dialog.dataset.mode='modal';studioButton.setAttribute('aria-pressed','false');expandPreview.hidden=true;
+  dialog.showModal();previewStatus.textContent='Unpublished preview';
+  if(!errors().length){previewFiles=draftFiles();previewSignature=JSON.stringify(previewFiles);previewNavigate();}
+ });
  document.getElementById('close-preview').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',()=>{previewFiles=null;previewProject=null;frame.src='about:blank';});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;clearTimeout(previewTimer);previewFiles=null;previewProject=null;previewSignature='';frame.src='about:blank';delete workspace.dataset.studio;delete dialog.dataset.mode;studioButton.setAttribute('aria-pressed','false');});
  reloadButton.addEventListener('click',()=>{
   if(busy||!data)return;
   try{
@@ -115,7 +153,7 @@
 
  const dirty=()=>!!data&&(JSON.stringify(data)!==JSON.stringify(original)||JSON.stringify(catalogs)!==JSON.stringify(originalCatalogs));
  const errors=()=>{try{return S.validateBundle(draftFiles(),P.files(original,originalCatalogs));}catch{return ['Invalid draft structure'];}};
- function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':dirty()?issues.length?'Review validation':draftSaved?'Saved locally · Not published':'Unsaved draft · Not published':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=(message?message+' · ':'')+(connection==='connected'?'Connected · v2 · ':connection==='blocked'?'API unavailable · ':'Local editor · ')+(dirty()?'Unsaved changes · ':'No pending changes · ')+(issues.length?issues.length+' validation issue(s).':'Ready.');exportButton.disabled=busy;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
+ function status(){if(!data)return;saveDraft();const issues=errors();document.getElementById('manager-connection').textContent=connection==='connected'?'Connected':connection==='blocked'?'Disconnected':'Local editor';document.getElementById('manager-validation').hidden=!issues.length;document.getElementById('manager-validation').textContent='Review '+issues.length+' issue(s)';document.getElementById('manager-save-state').textContent=busy?'Working…':conflict?'Needs attention':dirty()?issues.length?'Review required':draftSaved?'Draft saved':'Unsaved draft':'Up to date';publishButton.hidden=!dirty()&&!busy;notice.textContent=message||(connection==='blocked'?'Connection unavailable. Your local changes are retained.':issues.length?'Review '+issues.length+' required fields before publishing.':'');notice.hidden=!notice.textContent;exportButton.disabled=busy;resetButton.disabled=busy||!dirty();previewButton.disabled=busy||!!issues.length;publishButton.disabled=busy||conflict||!revision||!dirty()||!!issues.length;reloadButton.disabled=busy;studioButton.disabled=busy||(!studioOpen()&&!!issues.length);queueStudioPreview();content.inert=busy;nav.inert=busy;document.querySelector('.manager-language').inert=busy;}
  document.querySelectorAll('.manager-more-menu button').forEach(button=>button.addEventListener('click',()=>{button.closest('details').open=false;}));
  document.getElementById('manager-validation').addEventListener('click',()=>goTo('overview'));
  function changed(){if(!conflict)message='';status();}
@@ -429,13 +467,18 @@
   return p;
  }
  function overview(){
+  const hero=make('section','studio-welcome'),identity=make('div','studio-identity'),avatar=make('span','studio-avatar',((local(data.profile.firstName)||'W')[0]+(local(data.profile.lastName)||'B')[0]).toUpperCase());
+  const person=make('div');person.append(make('p','manager-caption','YOUR PORTFOLIO'),make('h2','',local(data.profile.firstName)+' '+local(data.profile.lastName)),make('p','manager-muted',local(data.profile.role)));identity.append(avatar,person);
+  const shortcuts=make('div','manager-edit-actions');shortcuts.append(action('Edit profile',()=>goTo('profile')),action('Open studio',()=>openPreview('index',null,true)));hero.append(identity,shortcuts);content.append(hero);
   const metrics=make('div','manager-metrics');for(const k of ['experience','skills','education','projects']){
    const a=make('a','manager-metric');a.href='#'+k;a.append(make('span','manager-muted',routes.find(r=>r[0]===k)[1]),make('strong','',String(data[k].length)),make('span','manager-muted',data[k].filter(r=>show(r,'website')).length+' on website'));metrics.append(a);
   }
-  const grid=make('div','manager-overview-grid'),p=panel('Profile'),q=panel('Publishing');
-  p.append(fieldList(data.profile,['summary','headline','intro','mobility','phoneDisplay','phone','email']),action('Edit profile',()=>{location.hash='profile';}));
-  q.append(make('p','','Preview your changes, customize page designs or review previous versions.'));const quick=make('div','manager-edit-actions');quick.append(action('Preview website',()=>openPreview('index')),action('Page designs',()=>{location.hash='appearance';}),action('History',()=>{location.hash='history';}));q.append(quick);
-  const link=make('a','manager-link','Review CV ↗');link.href='../cv.html?lang='+lang;q.append(link);
+  const grid=make('div','manager-overview-grid'),p=panel('Create & edit'),q=panel('Website & CV');
+  function shortcut(host,heading,description,target){
+   const a=make('a','studio-shortcut');a.href='#'+target;const copy=make('span');copy.append(make('strong','',heading),make('small','',description));a.append(copy,icon('<path d="m9 6 6 6-6 6"/>'));host.append(a);
+  }
+  shortcut(p,'Projects','Showcase work and media','projects');shortcut(p,'Page builder','Templates and content blocks','builder');shortcut(p,'Appearance','Layouts, backgrounds and styles','appearance');shortcut(p,'Media library','Reusable images and videos','media');
+  shortcut(q,'CV Manager','Choose sections and content','cv');shortcut(q,'Translations','Edit French, English and Arabic','translations');shortcut(q,'Pages & SEO','Navigation and page metadata','pages');shortcut(q,'Version history','Review or restore content','history');
   grid.append(p,q);content.append(metrics,grid,validationPanel());
  }
  function collection(k){
@@ -585,7 +628,7 @@
  }
  function render(){
   const selected=routes.find(r=>r[0]===route)||routes.find(r=>r[0]==='overview');
-  document.getElementById('manager-title').textContent=selected[1];document.getElementById('manager-subtitle').textContent=selected[2];
+  document.getElementById('manager-title').textContent=selected[1];document.getElementById('manager-subtitle').textContent=selected[2];workspace.dataset.route=route;
   for(const a of nav.querySelectorAll('a')){if(a.hash==='#'+route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   updateLanguage();if(!data)return;
   const expanded=new Set([...content.querySelectorAll('details[open] summary .manager-record-title small')].map(n=>n.textContent));
@@ -618,11 +661,11 @@
   for(const d of content.querySelectorAll('details'))if(expanded.has(d.querySelector('summary small')?.textContent))d.open=true;
   status();
  }
- function navigate(){const hash=location.hash.slice(1);const next=routes.some(r=>r[0]===hash)?hash:'overview';if(route!==next){query='';filter='all';}route=next;render();}
+ function navigate(){const hash=location.hash.slice(1);const next=routes.some(r=>r[0]===hash)?hash:'overview',moved=route!==next;if(moved){query='';filter='all';}route=next;render();if(moved&&studioOpen()){pageSelect.value=routePage();previewProject=null;previewNavigate();}}
  const menu=document.getElementById('manager-menu');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('is-open',open);});
  const headings={search:'Workspace',experience:'Content',cv:'Publishing',media:'Design & settings'};
  for(const r of routes){if(headings[r[0]])nav.append(make('p','manager-nav-heading',headings[r[0]]));const a=make('a','manager-nav-link');a.href='#'+r[0];a.append(icon(r[3]),make('span','',r[1]));a.addEventListener('click',()=>{nav.classList.remove('is-open');menu.setAttribute('aria-expanded','false');});nav.append(a);}
- document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
+ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();if(studioOpen()){langSelect.value=lang;previewNavigate();}}));
  window.addEventListener('hashchange',navigate);
  navigate();
  async function load(discard=false){

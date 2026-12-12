@@ -60,6 +60,22 @@ try:
         page.locator(".manager-more summary").click()
         page.locator("#reset-data").click()
         assert role.input_value() == data["profile"]["role"]["en"]
+        # The new docked workspace updates the authorized preview without publishing.
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.locator("#studio-data").click()
+        page.locator('dialog[data-mode="studio"][open]').wait_for()
+        page.locator("#preview-page").select_option("cv")
+        role.fill("Live studio QA")
+        page.frame_locator("#preview-frame").locator(".cv-role").filter(has_text="Live studio QA").wait_for()
+        assert page.locator("#preview-status").inner_text() == "Live · Unpublished"
+        page.locator("#expand-preview").click()
+        page.locator('dialog[data-mode="modal"]:modal').wait_for()
+        page.frame_locator("#preview-frame").locator(".cv-role").filter(has_text="Live studio QA").wait_for()
+        page.locator("#close-preview").click()
+        page.locator(".manager-more summary").click()
+        page.locator("#reset-data").click()
+        assert role.input_value() == data["profile"]["role"]["en"]
+        page.set_viewport_size({"width": 390, "height": 844})
         page.goto(f"{base}/admin/index.html?lang=en#appearance")
         page.get_by_role("button", name="Emerald", exact=True).click()
         page.get_by_role("button", name="Editorial serif", exact=True).click()
@@ -154,6 +170,7 @@ try:
         assert demo.get_attribute("href") == "https://example.test/demo"
         page.locator('[data-language="ar"]').click()
         page.wait_for_function("document.documentElement.lang === 'ar'")
+        demo.filter(has_text="فتح العرض").wait_for()
         assert demo.inner_text() == "فتح العرض"
         assert demo.get_attribute("href") == "https://example.test/demo"
         assert "project=qa-generic-project" in page.locator(".focus-copy a").get_attribute("href")

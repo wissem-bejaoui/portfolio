@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Portfolio Manager</title>
+<title>Portfolio Studio</title>
 <script src="../core/theme.js"></script>
 <link rel="stylesheet" href="../styles/theme.css">
 <link rel="stylesheet" href="../styles/base.css">
@@ -19,9 +19,9 @@
 <script defer src="drafts.js"></script>
 <script defer src="app.js"></script>
 </head>
-<body>
+<body class="portfolio-studio">
 <header class="manager-header">
- <a class="manager-brand" href="#overview"><span class="manager-mark" aria-hidden="true">WB</span><span>Portfolio Manager<small>Content workspace</small></span></a>
+ <a class="manager-brand" href="#overview"><span class="manager-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg></span><span>Portfolio Studio<small>Personal workspace</small></span></a>
  <nav aria-label="Workspace actions">
   <a id="open-website" class="manager-link" href="../index.html">Website ↗</a>
   <a id="open-cv" class="manager-link" href="../cv.html">CV ↗</a>
@@ -30,12 +30,13 @@
 </header>
 <div class="manager-shell">
  <aside class="manager-sidebar">
-  <p class="manager-caption">Workspace</p>
+  <div class="manager-sidebar-label"><span class="manager-caption">Workspace</span></div>
   <button id="manager-menu" type="button" class="manager-button" aria-expanded="false" aria-controls="manager-nav">Menu</button>
   <nav id="manager-nav" aria-label="Content sections"></nav>
   <div class="manager-sidebar-foot"><span class="status-dot"></span><span id="manager-connection">Connecting…</span></div>
  </aside>
  <main class="manager-main" id="manager-main" tabindex="-1">
+  <section class="manager-editor" aria-label="Content editor">
   <div class="manager-heading">
    <div><p class="manager-caption" id="manager-breadcrumb">Workspace</p><h1 id="manager-title">Overview</h1><p id="manager-subtitle">Manage your professional content in one place.</p></div>
    <div class="manager-language" role="group" aria-label="Content language">
@@ -46,14 +47,15 @@
   </div>
   <div class="manager-notice" role="status">Loading workspace…</div>
   <button type="button" id="manager-validation" class="manager-button" hidden>Review issues</button>
-  <div class="manager-edit-actions manager-global-actions"><span id="manager-save-state" class="manager-muted">Loading…</span><button type="button" class="manager-button" id="preview-data" disabled>Preview</button><button type="button" class="primary" id="publish-data" disabled>Publish</button><details class="manager-more"><summary class="manager-button">More</summary><div class="manager-more-menu"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="manager-button" id="reload-data" disabled>Reload</button><button type="button" class="manager-button" id="export-data" disabled>Export changes</button></div></details></div>
+  <div class="manager-edit-actions manager-global-actions"><span id="manager-save-state" class="manager-muted">Loading…</span><button type="button" class="manager-button" id="studio-data" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true" class="manager-icon"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>Studio</button><button type="button" class="manager-button" id="preview-data" disabled>Preview</button><button type="button" class="primary" id="publish-data" disabled>Publish</button><details class="manager-more"><summary class="manager-button">More</summary><div class="manager-more-menu"><button type="button" class="manager-button" id="reset-data" disabled>Discard changes</button><button type="button" class="manager-button" id="reload-data" disabled>Reload</button><button type="button" class="manager-button" id="export-data" disabled>Export changes</button></div></details></div>
   <div class="manager-content" id="manager-content" aria-live="polite" aria-busy="true"><p>Loading portfolio…</p></div>
- </main>
-</div>
+ </section>
 <dialog id="preview-dialog" class="manager-preview">
- <div class="manager-preview-toolbar"><strong>Draft preview</strong><label class="sr" for="preview-page">Page</label><select id="preview-page" class="manager-select"><option value="index">Home</option><option value="experience">Experience</option><option value="skills">Skills</option><option value="education">Education</option><option value="projects">Projects</option><option value="cnc">CNC</option><option value="n8n">n8n</option><option value="contact">Contact</option><option value="cv">CV</option></select><label class="sr" for="preview-language">Language</label><select id="preview-language" class="manager-select"><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select><label class="sr" for="preview-size">Viewport</label><select id="preview-size" class="manager-select"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select><button type="button" id="close-preview" class="manager-button">Close</button></div>
- <p class="manager-muted manager-preview-note">Unpublished snapshot · External links disabled</p>
+ <div class="manager-preview-toolbar"><strong>Live preview</strong><label class="sr" for="preview-page">Page</label><select id="preview-page" class="manager-select"><option value="index">Home</option><option value="experience">Experience</option><option value="skills">Skills</option><option value="education">Education</option><option value="projects">Projects</option><option value="cnc">CNC</option><option value="n8n">n8n</option><option value="contact">Contact</option><option value="cv">CV</option></select><label class="sr" for="preview-language">Language</label><select id="preview-language" class="manager-select"><option value="fr">FR</option><option value="en">EN</option><option value="ar">AR</option></select><label class="sr" for="preview-size">Viewport</label><select id="preview-size" class="manager-select"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select><button type="button" id="expand-preview" class="manager-button" hidden>Full screen</button><button type="button" id="close-preview" class="manager-button">Close</button></div>
+ <p id="preview-status" class="manager-muted manager-preview-note" role="status">Unpublished preview</p>
  <iframe id="preview-frame" title="Unpublished portfolio preview" src="about:blank" data-size="desktop"></iframe>
 </dialog>
+ </main>
+</div>
 </body>
 </html>
