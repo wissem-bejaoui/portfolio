@@ -1,0 +1,114 @@
+/* Canvas workspace shell. Scoped to the editor; the public portfolio keeps its own theme. */
+.portfolio-studio{
+ --studio-rail:42px;--studio-explorer:196px;--studio-inspector:280px;
+ --studio-toolbar:46px;--studio-control:32px;--studio-radius:5px;
+ --bg:#202024;--surface:#19191d;--raised:#29292e;--border:#333338;--border-strong:#55555e;
+ --text:#ececef;--muted:#a2a2ab;--accent:#a99af8;--accent-hover:#c2b6ff;--soft:#352d49;--on-accent:#18151d;
+}
+html[data-theme=light] .portfolio-studio{
+ --bg:#f4f4f6;--surface:#fff;--raised:#f0f0f3;--border:#e2e2e7;--border-strong:#c3c3cc;
+ --text:#25252b;--muted:#6e6e7a;--accent:#6355d6;--accent-hover:#5043bf;--soft:#eeebff;--on-accent:#fff;
+}
+.portfolio-studio [hidden]{display:none!important}
+.studio-rail{display:none}
+.studio-top-tools{min-width:0}
+#studio-actions-anchor{display:none}
+.portfolio-studio[data-workspace=canvas] .manager-header{
+ min-height:var(--studio-toolbar);padding:5px 10px;gap:8px;flex-wrap:nowrap;position:relative;z-index:12
+}
+.portfolio-studio[data-workspace=canvas] .manager-brand{gap:7px;font-size:13px;white-space:nowrap}
+.portfolio-studio[data-workspace=canvas] .manager-brand small{display:none}
+.portfolio-studio[data-workspace=canvas] .manager-mark{width:26px;height:26px;border-radius:6px}
+.portfolio-studio[data-workspace=canvas] .manager-mark svg{width:18px;height:18px}
+.portfolio-studio[data-workspace=canvas] .manager-header nav{gap:2px;flex-wrap:nowrap}
+.portfolio-studio[data-workspace=canvas] .manager-header .manager-link{font-size:11px;padding:0 6px;min-height:32px}
+.portfolio-studio[data-workspace=canvas] .manager-header .theme-toggle{min-width:32px;min-height:32px;border:0}
+.portfolio-studio[data-workspace=canvas] .studio-top-tools{flex:1;display:flex;align-items:center;justify-content:center}
+.portfolio-studio[data-workspace=canvas] .manager-global-actions{position:static;justify-content:center;background:transparent;border:0;padding:0;margin:0;gap:5px;flex-wrap:nowrap;width:auto}
+.portfolio-studio[data-workspace=canvas] #manager-save-state{font-size:11px;white-space:nowrap;margin:0 5px 0 0;flex-basis:auto}
+.portfolio-studio[data-workspace=canvas] #studio-data{display:none}
+.portfolio-studio[data-workspace=canvas] #publish-data{min-width:72px}
+.portfolio-studio[data-workspace=canvas] .manager-global-actions .manager-button{font-size:11px;padding:5px 8px}
+.portfolio-studio[data-workspace=canvas] .manager-shell{grid-template-columns:var(--studio-rail) var(--studio-explorer) minmax(0,1fr);align-items:stretch;min-height:0}
+.portfolio-studio[data-workspace=canvas] .studio-rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:var(--surface);border-inline-end:1px solid var(--border);min-height:0}
+.studio-rail button,.studio-rail a{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:5px;background:none;color:var(--muted);cursor:pointer;padding:0}
+.studio-rail button:hover,.studio-rail a:hover{background:var(--raised);color:var(--text)}
+.studio-rail button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.studio-rail-space{flex:1}
+.portfolio-studio[data-workspace=canvas] .manager-sidebar{position:static;max-height:none;min-height:0;overflow:auto;align-self:stretch;padding:8px 6px;gap:5px}
+.portfolio-studio[data-workspace=canvas] .manager-sidebar-label,.portfolio-studio[data-workspace=canvas] #manager-menu,.portfolio-studio[data-workspace=canvas] .manager-sidebar-foot{display:none}
+.portfolio-studio[data-workspace=canvas] #manager-sections:not([open]){display:none}
+.portfolio-studio[data-workspace=canvas] #manager-sections[open]>summary{display:none}
+.portfolio-studio[data-workspace=canvas] #manager-nav{display:grid}
+.portfolio-studio[data-workspace=canvas] .canvas-explorer-heading{font-size:11px;padding:12px 8px 5px;color:var(--text)}
+.portfolio-studio[data-workspace=canvas] .canvas-explorer-heading:first-child{padding-top:4px}
+.portfolio-studio[data-workspace=canvas] .canvas-tree-item{position:relative;display:flex;align-items:center;gap:7px;min-height:28px;padding:5px 8px;font-size:12px}
+.portfolio-studio[data-workspace=canvas] .canvas-tree-item:before{content:'';display:block;flex:none;width:10px;height:12px;border:1px solid currentColor;border-radius:2px;opacity:.65}
+.portfolio-studio[data-workspace=canvas] .canvas-layer-item{padding-inline-start:16px}
+.portfolio-studio[data-workspace=canvas] .canvas-layer-item:before{width:10px;height:10px;transform:rotate(45deg);border-radius:1px}
+.portfolio-studio[data-workspace=canvas][data-canvas-sidebar=collapsed] .manager-shell{grid-template-columns:var(--studio-rail) minmax(0,1fr)}
+.portfolio-studio[data-workspace=canvas][data-canvas-sidebar=collapsed] .manager-sidebar{display:none}
+.portfolio-studio[data-workspace=canvas] .manager-main[data-studio=open]{grid-template-columns:minmax(0,1fr) var(--studio-inspector);padding:0;gap:0;min-height:0;align-items:stretch}
+.portfolio-studio[data-workspace=canvas] .manager-main>.manager-editor{grid-column:2;grid-row:1;min-height:0;max-height:none;overflow:auto;min-width:0;padding:0;background:var(--surface)}
+.portfolio-studio[data-workspace=canvas] .manager-main:not([data-studio=open])>.manager-editor{grid-column:1}
+.portfolio-studio[data-workspace=canvas] .manager-heading{padding:10px 12px;margin:0;min-height:48px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:3;background:var(--surface);gap:5px}
+.portfolio-studio[data-workspace=canvas] .manager-heading h1{font-size:13px;margin:0;letter-spacing:0}
+.portfolio-studio[data-workspace=canvas] #manager-breadcrumb,.portfolio-studio[data-workspace=canvas] #manager-subtitle{display:none}
+.portfolio-studio[data-workspace=canvas] .manager-language{border:0;background:var(--raised)}
+.portfolio-studio[data-workspace=canvas] .manager-language button{min-width:28px;min-height:25px;padding:3px 5px}
+.portfolio-studio[data-workspace=canvas] .manager-notice{margin:8px;border-inline-start-width:2px;max-width:calc(100% - 16px)}
+.portfolio-studio[data-workspace=canvas] #manager-validation{margin:8px}
+.portfolio-studio[data-workspace=canvas] .manager-content{padding:0;gap:0}
+.portfolio-studio[data-workspace=canvas] .canvas-properties{padding:0!important}
+.portfolio-studio[data-workspace=canvas] .canvas-properties>h2{font-size:13px;padding:12px;margin:0;line-height:1.3}
+.portfolio-studio[data-workspace=canvas] .canvas-property-section{padding:12px;gap:9px;border-top:1px solid var(--border)}
+.portfolio-studio[data-workspace=canvas] .canvas-property-section h3{font-size:11px;color:var(--text);text-transform:none;letter-spacing:0}
+.portfolio-studio[data-workspace=canvas] .canvas-property-section .manager-muted{font-size:11px}
+.portfolio-studio[data-workspace=canvas] .canvas-property-section .manager-input{background:var(--raised);border-color:transparent;min-height:32px;padding:6px 8px}
+.portfolio-studio[data-workspace=canvas] .canvas-property-section .manager-button{min-height:29px;font-size:11px;padding:5px 8px}
+.portfolio-studio[data-workspace=canvas] .manager-main>.manager-preview[data-mode=studio]{grid-column:1;grid-row:1;position:static;inset:auto;min-height:0;height:100%;border:0;border-radius:0;max-height:none;background:var(--bg);overflow:hidden}
+.portfolio-studio[data-workspace=canvas] .manager-preview-toolbar{min-height:40px;padding:5px 8px;gap:5px;justify-content:center;background:var(--surface);flex-wrap:wrap}
+.portfolio-studio[data-workspace=canvas] .manager-preview-toolbar strong{margin:0 auto 0 0;font-size:11px}
+.portfolio-studio[data-workspace=canvas] .manager-preview-toolbar .manager-button,.portfolio-studio[data-workspace=canvas] .manager-preview-toolbar .manager-select{font-size:11px;min-height:28px;padding:4px 6px}
+.portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] #close-preview,.portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] #expand-preview{display:none}
+.portfolio-studio[data-workspace=canvas] .manager-preview-note{padding:4px 8px;font-size:10px}
+.canvas-board{min-width:0}
+.studio-artboard{width:100%;height:100%;min-width:0;position:relative;display:flex;justify-content:center}
+.studio-artboard #preview-frame{height:100%;max-width:100%;min-height:0}
+.portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] .canvas-board{display:flex;align-items:flex-start;justify-content:flex-start;padding:18px;overflow:auto;min-height:0;background-color:var(--bg);background-image:radial-gradient(var(--border-strong) .65px,transparent .65px);background-size:16px 16px}
+.portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] .studio-artboard{flex:none;margin:0 auto;position:relative;display:block;min-height:0;overflow:hidden;box-shadow:0 0 0 1px var(--border),0 6px 22px #0002}
+.portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] .studio-artboard #preview-frame{position:absolute;top:0;left:0;max-width:none;min-height:0;transform-origin:top left;border:0;box-shadow:none;background:var(--surface)}
+@media(min-width:1051px){
+ .portfolio-studio[data-workspace=canvas]{height:100dvh;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+ .portfolio-studio[data-workspace=canvas] .manager-shell,.portfolio-studio[data-workspace=canvas] .manager-main{height:100%;min-height:0;overflow:hidden}
+  .portfolio-studio[data-workspace=canvas] .manager-main[data-studio=open]{grid-template-rows:minmax(0,1fr)}
+ .portfolio-studio[data-workspace=canvas] .manager-main>.manager-editor{height:100%;overflow:auto}
+}
+@media(max-width:1050px){
+ .portfolio-studio[data-workspace=canvas] .manager-header{flex-wrap:wrap}
+ .portfolio-studio[data-workspace=canvas] .studio-top-tools{order:3;flex-basis:100%;justify-content:flex-end;border-top:1px solid var(--border);padding-top:5px}
+ .portfolio-studio[data-workspace=canvas] .manager-main[data-studio=open]{grid-template-columns:minmax(0,1fr);align-items:start}
+ .portfolio-studio[data-workspace=canvas] .manager-main>.manager-editor{grid-column:1;grid-row:2;min-height:0;border-top:1px solid var(--border);border-inline-start:0}
+ .portfolio-studio[data-workspace=canvas] .manager-main:not([data-studio=open])>.manager-editor{grid-row:1}
+ .portfolio-studio[data-workspace=canvas] .manager-main>.manager-preview[data-mode=studio]{height:62dvh;min-height:330px}
+}
+@media(max-width:650px){
+ .portfolio-studio[data-workspace=canvas]{--studio-rail:38px;--studio-explorer:128px}
+ .portfolio-studio[data-workspace=canvas] .manager-shell{display:grid;grid-template-columns:var(--studio-rail) minmax(0,1fr)}
+ .portfolio-studio[data-workspace=canvas] .manager-sidebar{grid-column:2;grid-row:1;border:0;border-bottom:1px solid var(--border);max-height:220px}
+ .portfolio-studio[data-workspace=canvas] .studio-rail{grid-row:1/3}
+ .portfolio-studio[data-workspace=canvas] .manager-main{grid-column:2;grid-row:2}
+ .portfolio-studio[data-workspace=canvas][data-canvas-sidebar=collapsed] .manager-main{grid-row:1}
+ .portfolio-studio[data-workspace=canvas] #canvas-explorer{max-height:none}
+ .portfolio-studio[data-workspace=canvas] #canvas-pages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .portfolio-studio[data-workspace=canvas] .canvas-tree-item{min-height:32px;white-space:normal}
+ .portfolio-studio[data-workspace=canvas] .manager-brand span:last-child{font-size:12px}
+ .portfolio-studio[data-workspace=canvas] .manager-header nav{margin-inline-start:auto}
+ .portfolio-studio[data-workspace=canvas] .manager-header nav .manager-link{display:none}
+ .portfolio-studio[data-workspace=canvas] .studio-top-tools{justify-content:flex-start;overflow:visible}
+ .portfolio-studio[data-workspace=canvas] .manager-global-actions{flex-wrap:wrap;width:100%;justify-content:flex-end}
+ .portfolio-studio[data-workspace=canvas] #manager-save-state{margin-inline-end:auto;font-size:10px}
+ .portfolio-studio[data-workspace=canvas] .manager-preview-toolbar strong{display:none}
+ .portfolio-studio[data-workspace=canvas] .manager-preview-toolbar{justify-content:flex-start}
+ .portfolio-studio[data-workspace=canvas] .manager-preview[data-mode=studio] .canvas-board{padding:8px}
+}

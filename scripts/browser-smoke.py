@@ -51,6 +51,19 @@ try:
         page.locator('#manager-main[data-route="canvas"]').wait_for()
         canvas = page.frame_locator("#preview-frame")
         canvas.locator('html[data-canvas-ready="true"][data-content-ready="true"]').wait_for()
+        assert page.locator('#studio-top-tools #publish-data').count() == 1
+        assert canvas.locator('html').evaluate('(el) => el.ownerDocument.defaultView.innerWidth') == 1440
+        page.locator('#preview-size').select_option('tablet')
+        assert canvas.locator('html').evaluate('(el) => el.ownerDocument.defaultView.innerWidth') == 768
+        page.locator('#preview-size').select_option('mobile')
+        assert canvas.locator('html').evaluate('(el) => el.ownerDocument.defaultView.innerWidth') == 390
+        page.locator('#preview-size').select_option('desktop')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2')
+        page.locator('#preview-data').click()
+        page.locator('dialog[data-mode="modal"]:modal').wait_for()
+        page.locator('#close-preview').click()
+        page.locator('dialog[data-mode="studio"][open]').wait_for()
+        canvas.locator('html[data-canvas-ready="true"][data-content-ready="true"]').wait_for()
         canvas.locator('.hero .role').wait_for()
         canvas.locator('.hero .role').click()
         inspector = page.locator("#manager-content").get_by_label("Professional title")
